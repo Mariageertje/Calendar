@@ -365,6 +365,8 @@ input[type=text].intent:focus{outline:none;color:var(--ink);font-style:normal;bo
 .rc .rc-meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rc-help{margin:2px 0 4px}.rc-help summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}.rc-help p{margin:4px 0}
 .rc-how summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0}
+.rc-steps{margin:4px 0 6px;padding-left:20px;font-size:14px;line-height:1.45}
+.rc-steps li{margin:3px 0}
 .rc-how p{margin:4px 0 0}
 .rc .rc-ing{font-size:13px;line-height:1.45;margin:0;overflow-wrap:anywhere}
 .rc .rc-tags{display:flex;gap:4px;flex-wrap:wrap}
@@ -1415,6 +1417,7 @@ function recipeCard(r,opts){opts=opts||{};
     baseIng()?ingP:null,
     r.upgrade?h("p",{class:"rc-up",text:"✦ "+r.upgrade}):null,
     r.serve?h("p",{class:"rc-serve"},h("b",{text:"One serving: "}),r.serve+(exact&&r.kcal?" (≈"+r.kcal+" kcal)":"")):null,
+    (r.steps&&r.steps.length)?h("details",{class:"rc-how"},h("summary",{text:"How to make it"}),h("ol",{class:"rc-steps"},...r.steps.map(t=>h("li",{text:t}))),r.notes?h("p",{class:"why",text:r.notes}):null):
     r.notes?(r.notes.length>150?h("details",{class:"rc-how"},h("summary",{text:"How to make it"}),h("p",{class:"why",text:r.notes})):h("p",{class:"why",text:r.notes})):null,ops)}
 function recipeFilters(onChange){
   const wrap=h("div",{});
@@ -1462,9 +1465,9 @@ function renderRecipes(){
     else for(const r of list)cards.appendChild(recipeCard(r))}
   draw()}
 function openRecipeEditor(r){
-  openSimple(r.id?"Edit recipe":"New recipe",[["name","Name",r.name||""],["meal","Meal","" + (r.meal||"dinner"),"select",Object.entries(MEALS)],["eye","Ingredients by eye (hands, cups, spoons)",r.eye||"","textarea"],["ingredients","Exact amounts (optional, grams)",r.ingredients||"","textarea"],["serve","One serving (by eye, e.g. 1 slice 2 fingers thick)",r.serve||""],["day","Fits",r.day||"every","select",Object.entries(RDAYS)],["mins","Time (minutes)",r.mins?String(r.mins):""],["kcal","kcal (optional)",r.kcal?String(r.kcal):""],["protein","Protein in g (optional)",r.protein?String(r.protein):""],["tags","Tags, comma-separated: quick, packable, batch, oven, onepan, party, fish, eggs, nodairy",(r.tags||[]).join(", ")],["cols","Collections, comma-separated: light, vegan, bread, cakes, dessert, rice, italian, asian, middleeast, french, african, party",(r.cols||[]).join(", ")],["notes","Notes / method",r.notes||"","textarea"],["upgrade","Level-up note (flour, sweetener, swaps)",r.upgrade||"","textarea"]],
+  openSimple(r.id?"Edit recipe":"New recipe",[["name","Name",r.name||""],["meal","Meal","" + (r.meal||"dinner"),"select",Object.entries(MEALS)],["eye","Ingredients by eye (hands, cups, spoons)",r.eye||"","textarea"],["ingredients","Exact amounts (optional, grams)",r.ingredients||"","textarea"],["serve","One serving (by eye, e.g. 1 slice 2 fingers thick)",r.serve||""],["day","Fits",r.day||"every","select",Object.entries(RDAYS)],["mins","Time (minutes)",r.mins?String(r.mins):""],["kcal","kcal (optional)",r.kcal?String(r.kcal):""],["protein","Protein in g (optional)",r.protein?String(r.protein):""],["tags","Tags, comma-separated: quick, packable, batch, oven, onepan, party, fish, eggs, nodairy",(r.tags||[]).join(", ")],["cols","Collections, comma-separated: light, vegan, bread, cakes, dessert, rice, italian, asian, middleeast, french, african, party",(r.cols||[]).join(", ")],["steps","Steps, one per line",(r.steps||[]).join("\n"),"textarea"],["notes","Notes / tips",r.notes||"","textarea"],["upgrade","Level-up note (flour, sweetener, swaps)",r.upgrade||"","textarea"]],
     v=>{const num=x=>x&&!isNaN(parseInt(x,10))?parseInt(x,10):undefined;
-      const o=Object.assign({},r,{name:v.name,meal:v.meal,serve:v.serve||undefined,day:v.day||undefined,eye:v.eye||undefined,ingredients:v.ingredients||undefined,mins:num(v.mins),kcal:num(v.kcal),protein:num(v.protein),notes:v.notes||undefined,upgrade:v.upgrade||undefined,tags:v.tags?v.tags.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean):[],cols:v.cols?v.cols.split(",").map(x=>x.trim().toLowerCase().replace(/[^a-z]/g,"")).filter(Boolean):[]});
+      const o=Object.assign({},r,{name:v.name,meal:v.meal,serve:v.serve||undefined,day:v.day||undefined,eye:v.eye||undefined,ingredients:v.ingredients||undefined,mins:num(v.mins),kcal:num(v.kcal),protein:num(v.protein),steps:v.steps?v.steps.split("\n").map(x=>x.replace(/^\s*\d+[.)]\s*/,"").trim()).filter(Boolean):undefined,notes:v.notes||undefined,upgrade:v.upgrade||undefined,tags:v.tags?v.tags.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean):[],cols:v.cols?v.cols.split(",").map(x=>x.trim().toLowerCase().replace(/[^a-z]/g,"")).filter(Boolean):[]});
       if(o.mins&&o.mins<=15&&!o.tags.includes("quick"))o.tags.push("quick");return put("recipes",o)},r.id?()=>del("recipes",r.id):null)}
 function pickBuyList(title,cb){const buys=data.lists.filter(L=>L.type==="buy").sort((a,b)=>(a.order||0)-(b.order||0));if(!buys.length){toast("Make a shopping list first (Lists → + Create a list).");return}
   const last=store("mc.glist");if(buys.length===1){cb(buys[0]);return}
