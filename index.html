@@ -1391,7 +1391,7 @@ function scaleText(s,f){
 }
 function recipeCard(r,opts){opts=opts||{};
   const exact=rcAmt==="exact";
-  const meta=[r.mins?r.mins+" min":null,exact&&r.kcal?"≈"+r.kcal+" kcal per serving":null,exact&&r.protein?r.protein+" g protein":null].filter(Boolean).join(" · ");
+  const meta=[r.mins?r.mins+" min":null,r.kcal?"≈"+r.kcal+" kcal per serving":null,r.protein?r.protein+" g protein":null].filter(Boolean).join(" · ");
   const baseIng=()=>exact?(r.ingredients||""):(r.eye||r.ingredients||"");
   let f=rcScale.get(r.id)||1;
   const ingText=scaleText(baseIng(),f);
@@ -1416,7 +1416,7 @@ function recipeCard(r,opts){opts=opts||{};
     baseIng()?scaleRow:null,
     baseIng()?ingP:null,
     r.upgrade?h("p",{class:"rc-up",text:"✦ "+r.upgrade}):null,
-    r.serve?h("p",{class:"rc-serve"},h("b",{text:"One serving: "}),r.serve+(exact&&r.kcal?" (≈"+r.kcal+" kcal)":"")):null,
+    r.serve?h("p",{class:"rc-serve"},h("b",{text:"One serving: "}),r.serve+(r.kcal?" (≈"+r.kcal+" kcal)":"")):null,
     (r.steps&&r.steps.length)?h("details",{class:"rc-how"},h("summary",{text:"How to make it"}),h("ol",{class:"rc-steps"},...r.steps.map(t=>h("li",{text:t}))),r.notes?h("p",{class:"why",text:r.notes}):null):
     r.notes?(r.notes.length>150?h("details",{class:"rc-how"},h("summary",{text:"How to make it"}),h("p",{class:"why",text:r.notes})):h("p",{class:"why",text:r.notes})):null,ops)}
 function recipeFilters(onChange){
@@ -1432,11 +1432,11 @@ function recipeFilters(onChange){
     tags.appendChild(h("button",{class:"fchip","data-g":"t","data-k":k,"aria-pressed":String(rcTag===k),text:l,onclick:()=>{rcTag=rcTag===k?"":k;store("mc.rct",rcTag);onChange()}}));
   const days=h("div",{class:"legend"});
   for(const[k,l]of Object.entries(RDAYS))days.appendChild(h("button",{class:"fchip d-"+k,"data-g":"d","data-k":k,"aria-pressed":String(rcDay===k),text:l,onclick:()=>{rcDay=rcDay===k?"":k;store("mc.rcd",rcDay);onChange()}}));
-  const dayHelp=h("p",{class:"why",text:"Everyday: one serving fits a normal day (breakfast ≈400, lunch ≈550, dinner ≈450, snack 100–200 kcal). Treat: 2–3× a week, instead of a snack. Special occasion: birthdays, parties, Italy. Enjoy it, no compensating afterwards."});
+  const dayHelp=h("p",{class:"why",text:"Everyday: one serving fits a normal day (breakfast ≈400, lunch ≈600, dinner ≈400, snack 150–200 kcal). Lunch is the main meal, when digestion is strongest; dinner light, warm and early. Light dish + 3–4 small boiled potatoes ≈190 kcal, a small bowl of rice ≈200, a slice of sourdough ≈100. Treat: 2–3× a week, instead of a snack. Special occasion: birthdays, parties, Italy. Enjoy it, no compensating afterwards."});
   const honey=h("p",{class:"why rc-honey",text:"Honey + olive oil in baking: honey ≈ ¾ of the sugar amount, 2 tbsp less liquid per ½ cup of honey, oven 10–15 °C lower (honey browns faster). Olive oil ≈ ¾ of the butter amount: mild oil for sweet bakes, peppery oil for bread, focaccia and drizzling. Honey raw on top where possible."});
   honey.hidden=!SWEETCOLS.includes(rcCol);
   const amt=h("div",{class:"seg",role:"group","aria-label":"Amounts"});
-  for(const[k,l]of [["eye","By eye"],["exact","Exact (g + kcal)"]])amt.appendChild(h("button",{"aria-pressed":String(rcAmt===k),text:l,onclick:()=>{rcAmt=k;store("mc.rca",k);amt.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===l)));onChange()}}));
+  for(const[k,l]of [["eye","By eye"],["exact","Exact (g)"]])amt.appendChild(h("button",{"aria-pressed":String(rcAmt===k),text:l,onclick:()=>{rcAmt=k;store("mc.rca",k);amt.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===l)));onChange()}}));
   const guide=h("p",{class:"why",text:"Per meal, by eye: a palm of protein (tofu, tempeh, eggs, fish, beans) · 1–2 fists of vegetables · a cupped hand of grains or potato (2 on run and gym days) · a thumb of fat (oil, nuts, avocado). Hunger decides the rest."});
   guide.hidden=rcAmt!=="eye";
   amt.addEventListener("click",()=>{guide.hidden=rcAmt!=="eye"});
@@ -1485,7 +1485,7 @@ async function addRecipeGroceries(r,f){f=f||1;
 function mealBlocksOn(d){return eventsOn(d,true).filter(o=>!o.it.marker&&(o.it.cat==="meal"||mealOfBlock(o.it.title)))}
 async function putRecipeInBlock(r,o,d){
   const base=(o.it.title||"").split(" · ")[0];const title=base+" · "+r.name;
-  const notes=(r.serve?"One serving: "+r.serve+"\n\n":"")+(r.eye||r.ingredients||"")+(r.eye&&r.ingredients&&r.eye!==r.ingredients?"\n\nExact: "+r.ingredients:"")+(r.notes?"\n"+r.notes:"");
+  const notes=(r.serve?"One serving: "+r.serve+(r.kcal?" (≈"+r.kcal+" kcal"+(r.protein?", "+r.protein+" g protein":"")+")":"")+"\n\n":"")+(r.eye||r.ingredients||"")+(r.eye&&r.ingredients&&r.eye!==r.ingredients?"\n\nExact: "+r.ingredients:"")+(r.notes?"\n"+r.notes:"");
   if(o.isRoutine){const it=o.it;const rr=Object.assign({},it.repeat,{except:[...(it.repeat.except||[]),d]});
     const copy={kind:"event",title,cat:"meal",date:d,start:it.start,end:it.end,notes,recipe:r.id};
     const ok=(await save(Object.assign({},it,{repeat:rr})))&&(await save(copy));if(ok)toast(r.name+" on "+DOW[isoDow(d)-1]+" "+fmtShort(d));return ok}
