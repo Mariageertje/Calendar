@@ -13,6 +13,7 @@
  --display:"Young Serif",Georgia,"Times New Roman",serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#121715;--paper:#181e1b;--ink:#e6ece8;--muted:#9aa7a1;--line:#29312d;--line-strong:#38423d;--accent:#7cc4b1;--accent-ink:#0f1513;--mark:#4a3f19;color-scheme:dark}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
 a{color:var(--accent)}
@@ -62,16 +63,37 @@ mark{background:var(--mark);color:inherit;border-radius:3px}
  table.two{min-width:0}
  table.two col:first-child{width:34%!important}
 }
+
+.hbtn{flex:none;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);border-radius:9px;padding:7px 12px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.hbtn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.edtools{display:flex;gap:8px;align-items:center;max-width:980px;margin:8px auto 0}
+.edrow{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.edrow::-webkit-scrollbar{display:none}
+.edrow button{flex:none;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;min-height:34px;white-space:nowrap;cursor:pointer}
+.edend{display:flex;gap:6px;flex:none}
+
+body.editing section{outline:1px dashed var(--line-strong);outline-offset:6px;border-radius:4px;margin:14px 0}
+body.editing section:focus-within{outline-color:var(--accent)}
+body.editing [contenteditable=true]:focus{outline-style:solid}
+.ed-doomed{background:rgba(200,60,40,.08)}
+.stat{position:sticky;top:calc(var(--hdr,100px) + 4px);z-index:15;margin:8px auto;width:fit-content;max-width:100%;background:var(--ink);color:var(--paper);border-radius:8px;padding:6px 12px;font-size:13px;pointer-events:none}
+@media (max-width:640px){.edend .hbtn{padding:7px 10px}}
+@media (max-width:430px){.back span{display:none}.back{font-size:22px;padding:0 4px 0 0}.hrow h1{font-size:19px}}
 @media print{header,.chips{display:none}.panel{display:block!important}}
 </style></head>
 <body>
 <!-- The content is private: it loads from the private data repository with the key this device uses for the Calendar, and is kept on the device for offline use. -->
 <header>
- <div class="hrow"><a class="back" href="./" aria-label="Back to the Calendar">‹ Calendar</a><h1>Body &amp; rhythm</h1>
- <input class="search" id="q" type="search" placeholder="Search" aria-label="Search the manual" autocomplete="off"></div>
+ <div class="hrow"><a class="back" href="./" aria-label="Back to the Calendar">‹<span> Calendar</span></a><h1>Body &amp; rhythm</h1>
+ <input class="search" id="q" type="search" placeholder="Search" aria-label="Search the manual" autocomplete="off"><button class="hbtn" id="editBtn" hidden>Edit</button></div>
+ <div class="edtools" id="edtools" hidden><div class="edrow">
+  <button data-a="b" aria-label="Bold"><b>B</b></button><button data-a="i" aria-label="Italic"><i>I</i></button><button data-a="ul">• List</button><button data-a="h">Subheading</button>
+  <button data-a="row+">+ Row</button><button data-a="row-">− Row</button><button data-a="table">+ Table</button><button data-a="sec">+ Section</button><button data-a="del">Delete section</button>
+  </div><div class="edend"><button class="hbtn" id="edCancel">Cancel</button><button class="hbtn pri" id="edDone">Done</button></div></div>
  <div id="tabsSlot"></div>
 </header>
 <main>
+<p class="stat" id="stat" hidden></p>
 <p class="none" id="msg">Loading…</p>
 <div id="res" class="res" hidden></div>
 <div id="panelsSlot"></div>
@@ -107,23 +129,84 @@ let st;function search(){clearTimeout(st);st=setTimeout(()=>{const w=q.value.tri
 q.addEventListener('input',search);
 window.addEventListener('resize',hdr);hdr();route();
 }
-
 (async function(){
-const msg=document.getElementById("msg"),KEY="./_private/body.html",CN="calendar-private";
+const msg=document.getElementById("msg"),stat=document.getElementById("stat"),KEY="./_private/body.html",CN="calendar-private";
 const conf=()=>{try{return Object.assign({branch:"main",repo:window.CAL_REPO||""},JSON.parse(localStorage.getItem("cal1.conf")||"{}"))}catch(_){return {}}};
-async function cached(){try{const c=await caches.open(CN);const r=await c.match(KEY);return r?{html:await r.text(),sha:r.headers.get("x-sha")||""}:null}catch(_){return null}}
-async function keep(html,sha){try{const c=await caches.open(CN);await c.put(KEY,new Response(html,{headers:{"content-type":"text/html","x-sha":sha}}))}catch(_){}}
-function put(html){const t=document.createElement("template");t.innerHTML=html;document.getElementById("tabsSlot").replaceWith(t.content.querySelector(".tabs"));document.getElementById("panelsSlot").replaceWith(...t.content.querySelector("#panels").childNodes);msg.hidden=true;startPage()}
-async function gh(path,raw){const c=conf();return fetch("https://api.github.com/repos/"+c.repo+path,{cache:"no-store",headers:{Authorization:"Bearer "+c.token,Accept:raw?"application/vnd.github.raw":"application/vnd.github+json"}})}
+const br=()=>encodeURIComponent(conf().branch||"main");
+function say(t,keep){stat.textContent=t||"";stat.hidden=!t;clearTimeout(say.t);if(t&&!keep)say.t=setTimeout(()=>{stat.hidden=true},4000)}
+async function cached(){try{const c=await caches.open(CN);const r=await c.match(KEY);return r?{html:await r.text(),sha:r.headers.get("x-sha")||"",pending:r.headers.get("x-pending")==="1"}:null}catch(_){return null}}
+async function keep(html,sha,pending){try{const c=await caches.open(CN);await c.put(KEY,new Response(html,{headers:{"content-type":"text/html","x-sha":sha||"","x-pending":pending?"1":"0"}}))}catch(_){}}
+function put(html){const t=document.createElement("template");t.innerHTML=html;document.getElementById("tabsSlot").replaceWith(t.content.querySelector(".tabs"));document.getElementById("panelsSlot").replaceWith(...t.content.querySelector("#panels").childNodes);msg.hidden=true;document.getElementById("editBtn").hidden=false;startPage();
+  const y=sessionStorage.getItem("br.y");if(y!=null){sessionStorage.removeItem("br.y");requestAnimationFrame(()=>window.scrollTo(0,+y))}}
+async function gh(path,opt){const c=conf();opt=opt||{};return fetch("https://api.github.com/repos/"+c.repo+path,Object.assign({cache:"no-store"},opt,{headers:Object.assign({Authorization:"Bearer "+c.token,Accept:"application/vnd.github+json"},opt.headers||{})}))}
+async function remoteSha(){const l=await gh("/contents/manual?ref="+br());if(!l.ok)throw new Error("GitHub "+l.status);const f=(await l.json()).find(x=>x.name==="body.html");return f?f.sha:null}
+function b64(str){const b=new TextEncoder().encode(str);let s="";for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+async function upload(html){const sha=await remoteSha();const body={message:"Manual: edited ("+(navigator.userAgent.includes("Mobile")?"phone":"computer")+")",content:b64(html),branch:conf().branch||"main"};if(sha)body.sha=sha;
+  const r=await gh("/contents/manual/body.html",{method:"PUT",body:JSON.stringify(body)});if(!r.ok)throw new Error("GitHub "+r.status);const j=await r.json();await keep(html,j.content.sha,false)}
+const flash=sessionStorage.getItem("br.msg");if(flash){sessionStorage.removeItem("br.msg");say(flash)}
 const have=await cached();if(have)put(have.html);
 const c=conf();
 if(!c.token||!c.repo){if(!have)msg.textContent="This page loads from the private Calendar data. Connect this device in the Calendar first (Connect, top right).";return}
-if(!navigator.onLine){if(!have)msg.textContent="Offline, and the manual is not on this device yet.";return}
-try{const l=await gh("/contents/manual?ref="+encodeURIComponent(c.branch||"main"));if(!l.ok)throw new Error(l.status);const f=(await l.json()).find(x=>x.name==="body.html");if(!f)throw new Error("missing");
-  if(have&&have.sha===f.sha)return;
-  const r=await gh("/contents/manual/body.html?ref="+encodeURIComponent(c.branch||"main"),true);if(!r.ok)throw new Error(r.status);const html=await r.text();await keep(html,f.sha);
-  if(have)location.reload();else put(html)}
-catch(e){if(!have)msg.textContent="The manual could not load ("+(e&&e.message||e)+"). Check the connection in the Calendar."}
+if(!navigator.onLine){if(!have)msg.textContent="Offline, and the manual is not on this device yet.";else if(have.pending)say("Changes are on this device; they upload when online");return}
+try{
+  if(have&&have.pending){await upload(have.html);say("Changes uploaded");return}
+  const sha=await remoteSha();if(!sha)throw new Error("missing");
+  if(have&&have.sha===sha)return;
+  const r=await gh("/contents/manual/body.html?ref="+br(),{headers:{Accept:"application/vnd.github.raw"}});if(!r.ok)throw new Error("GitHub "+r.status);const html=await r.text();await keep(html,sha,false);
+  if(have){sessionStorage.setItem("br.y",String(scrollY));location.reload()}else put(html)}
+catch(e){if(!have)msg.textContent="The manual could not load ("+(e&&e.message||e)+"). Check the connection in the Calendar.";else if(have.pending)say("Not uploaded yet ("+(e&&e.message||e)+"); kept on this device")}
+
+/* ---------- editing ---------- */
+const editBtn=document.getElementById("editBtn"),tools=document.getElementById("edtools"),q=document.getElementById("q");
+let editing=false;
+const slug=s=>s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"section";
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const curPanel=()=>[...document.querySelectorAll("main .panel")].find(p=>!p.hidden);
+function setEditable(on){document.querySelectorAll("main .panel section").forEach(s=>{if(on)s.setAttribute("contenteditable","true");else s.removeAttribute("contenteditable")});
+  document.querySelectorAll("main .panel figure").forEach(f=>{if(on)f.setAttribute("contenteditable","false");else f.removeAttribute("contenteditable")})}
+function start(){if(q.value){q.value="";q.dispatchEvent(new Event("input"))}editing=true;document.body.classList.add("editing");tools.hidden=false;editBtn.hidden=true;setEditable(true);
+  try{document.execCommand("defaultParagraphSeparator",false,"p")}catch(_){}
+  window.dispatchEvent(new Event("resize"))}
+editBtn.onclick=start;
+const here=()=>{const s=getSelection();if(!s.rangeCount)return null;let n=s.anchorNode;if(n&&n.nodeType===3)n=n.parentNode;return n&&n.closest?n:null};
+const keepSel=b=>{b.addEventListener("pointerdown",e=>e.preventDefault());b.addEventListener("mousedown",e=>e.preventDefault())};
+tools.querySelectorAll("button").forEach(keepSel);
+function act(name,fn){const b=tools.querySelector('[data-a="'+name+'"]');if(b)b.onclick=fn}
+act("b",()=>document.execCommand("bold"));
+act("i",()=>document.execCommand("italic"));
+act("ul",()=>document.execCommand("insertUnorderedList"));
+act("h",()=>{const n=here();const p=n&&n.closest("p,li");if(!p||!p.closest("section"))return;if(p.tagName==="P")p.classList.toggle("pk")});
+act("row+",()=>{const n=here();const tr=n&&n.closest("tbody tr");if(!tr)return say("Put the cursor in a table row first");const c=tr.cloneNode(true);c.querySelectorAll("td").forEach(td=>{td.innerHTML="<br>";td.classList.remove("e")});tr.after(c);c.closest("section").focus({preventScroll:true});const r=document.createRange();r.setStart(c.cells[0],0);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r)});
+act("row-",()=>{const n=here();const tr=n&&n.closest("tbody tr");if(!tr)return say("Put the cursor in a table row first");if(tr.parentNode.rows.length<2)return say("A table keeps one row");tr.remove()});
+act("table",()=>{const n=here();const sec=n&&n.closest("section");if(!sec)return say("Put the cursor in a section first");const blk=n.closest("p,ul,.tw,h2")||sec.lastElementChild;
+  const d=document.createElement("div");d.className="tw";d.innerHTML='<table class="two c2"><colgroup><col style="width:34%"><col style="width:66%"></colgroup><thead><tr><th>Item</th><th>Note</th></tr></thead><tbody><tr><td data-h="Item"><br></td><td data-h="Note"><br></td></tr></tbody></table>';blk.after(d)});
+act("sec",()=>{const p=curPanel();if(!p)return;const s=document.createElement("section");s.dataset.new="1";s.setAttribute("contenteditable","true");s.innerHTML="<h2>New section</h2><p><br></p>";p.appendChild(s);s.scrollIntoView({block:"center"});
+  s.focus({preventScroll:true});const r=document.createRange();r.selectNodeContents(s.querySelector("h2"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r)});
+let armed=null;
+act("del",function(){const n=here();const sec=n&&n.closest("main .panel section");const b=this;if(!sec)return say("Put the cursor in the section to delete");
+  if(armed!==sec){armed=sec;b.textContent="Tap again to delete";sec.classList.add("ed-doomed");setTimeout(()=>{if(armed===sec){armed=null;b.textContent="Delete section";sec.classList.remove("ed-doomed")}},3000);return}
+  armed=null;b.textContent="Delete section";sec.remove()});
+document.addEventListener("paste",e=>{if(!editing||!e.target.closest||!e.target.closest("section"))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData("text/plain");document.execCommand("insertText",false,t)});
+function serialize(){
+  const tabs=document.querySelector("header .tabs").cloneNode(true);tabs.querySelectorAll("a").forEach(a=>a.removeAttribute("aria-selected"));
+  const panels=[...document.querySelectorAll("main .panel")].map(p0=>{const p=p0.cloneNode(true);p.hidden=true;
+    p.querySelectorAll("[contenteditable]").forEach(x=>x.removeAttribute("contenteditable"));p.querySelectorAll(".ed-doomed").forEach(x=>x.classList.remove("ed-doomed"));
+    p.querySelectorAll("section div:not(.tw)").forEach(d=>{if(!d.closest("figure")){const np=document.createElement("p");np.innerHTML=d.innerHTML;d.replaceWith(np)}});
+    p.querySelectorAll("section p, section li").forEach(x=>{if(!x.textContent.trim()&&!x.querySelector("img"))x.remove()});
+    p.querySelectorAll("span[style], font").forEach(x=>x.replaceWith(...x.childNodes));p.querySelectorAll("[style]:not(col)").forEach(x=>x.removeAttribute("style"));
+    const key=p.dataset.t,used=new Set(),secs=[...p.querySelectorAll("section")];
+    for(const s of secs){const h=s.querySelector("h2");const t=((h&&h.textContent)||"Section").trim();if(s.dataset.new||!s.id){let id=key+"/"+slug(t),i=2;while(used.has(id)||document.getElementById(id)&&document.getElementById(id)!==s)id=key+"/"+slug(t)+"-"+i++;s.id=id;delete s.dataset.new}used.add(s.id);s.dataset.title=t}
+    const old=new Map([...p.querySelectorAll("nav.chips a")].map(a=>[a.getAttribute("href"),a.textContent]));
+    let nav=p.querySelector("nav.chips");
+    if(secs.length>1){if(!nav){nav=document.createElement("nav");nav.className="chips";p.prepend(nav)}nav.innerHTML=secs.map(s=>'<a class="chip" href="#'+esc(s.id)+'">'+esc(old.get("#"+s.id)||s.dataset.title)+"</a>").join("")}else if(nav)nav.remove();
+    return p.outerHTML});
+  return tabs.outerHTML+'\n<div id="panels">'+panels.join("")+"</div>\n"}
+document.getElementById("edDone").onclick=async()=>{const html=serialize();say("Saving…",true);const base=(await cached()||{}).sha;await keep(html,base,true);
+  let m="Saved on this device; uploads when online";
+  if(navigator.onLine&&conf().token){try{await upload(html);m="Saved"}catch(e){m="Saved on this device; not uploaded yet ("+(e&&e.message||e)+")"}}
+  sessionStorage.setItem("br.msg",m);sessionStorage.setItem("br.y",String(scrollY));location.reload()};
+document.getElementById("edCancel").onclick=()=>{sessionStorage.setItem("br.y",String(scrollY));location.reload()};
+window.addEventListener("beforeunload",e=>{if(editing&&!document.body.dataset.leaving){}});
 })();
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>

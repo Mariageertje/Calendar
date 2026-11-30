@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <script src="config.js"></script>
 <script src="ex.js"></script>
-<script>window.CAL_BUILD="20261130182146";
+<script>window.CAL_BUILD="20261130185704";
 /* Calendar app: local-first store on this device + sync with a private GitHub repository.
    Same interface the page expects from claude.use("db"): collection(c).onSnapshot(cb) / doc(id).set(d) / doc(id).delete().
    Data lives in data/<collection>.json in the repository: one object, id -> document; every document carries _t (last change,
@@ -691,6 +691,25 @@ body.pasting .col,body.pasting .mc,body.pasting .ad{cursor:copy}body.pasting .to
 .tr-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tr-groups::-webkit-scrollbar{display:none}
 .tr-groups .fchip{flex:none;white-space:nowrap}
+.tr-searchrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tr-searchrow input{flex:1;min-width:200px}
+.tr-k button{padding:5px 10px;min-height:32px;font-size:13px}
+.tr-badges{display:flex;gap:4px;flex-wrap:wrap;margin:3px 4px 0}.tr-tile .tr-badges .tr-gate{margin:0}
+.tr-can{color:var(--accent);border-color:currentColor;background:transparent}
+.tr-next{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.tr-tile.can{border-color:var(--accent)}
+.tr-exsheet{width:min(600px,100%)}
+.tr-exbody{display:flex;flex-direction:column;gap:10px;max-height:66vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.tr-exbody>*{flex:none}
+.tr-canrow{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.tr-sh3{font-family:var(--display);font-weight:400;font-size:17px;margin:6px 0 0}
+.tr-route{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tr-route li+li{border-top:1px solid var(--line)}
+.tr-step{display:flex;gap:10px;align-items:center;width:100%;border:0;background:var(--paper);padding:7px 10px;text-align:left;color:inherit;font:inherit;min-height:52px}
+button.tr-step:hover{background:var(--bg)}
+.tr-route li.done .tr-tx{opacity:.6}
+.tr-step .tr-th{width:56px;height:35px}
+.tr-dot{background:transparent;border:0;position:relative}.tr-dot::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--line-strong)}
+.tr-ready{font-size:13.5px;margin:0;padding:8px 10px;border-radius:8px;background:var(--bg);border-left:3px solid var(--accent)}
 .tr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tr-tile{display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 6px 9px;color:inherit;font:inherit;min-width:0;cursor:pointer}
 .tr-tile:hover{border-color:var(--accent)}
@@ -1602,7 +1621,7 @@ function openRecipePicker(o,d){
 const trMeta=()=>(data.workouts||[]).find(w=>w.kind==="meta")||{};
 const trBlocks=()=>trMeta().blocks||[];
 function trGate(e){const m=trMeta(),k=e&&m.exgates&&m.exgates[e.id];return k&&m.gates?m.gates[k]:null}
-const TR_GROUPS=["Climbing","Strength","Push, handstand","Calisthenics","Arm balances","Backbends, inversions","Hips, twists","Acrobatics","Pilates","Acroyoga"];
+const TR_GROUPS=["Climbing","Running","Strength","Push, handstand","Calisthenics","Arm balances","Backbends, inversions","Hips, twists","Acrobatics","Dance","Pilates","Acroyoga"];
 const EX=new Map((window.EXLIB||[]).map(e=>[e.id,e]));
 let trSub=store("mc.trs")||"plan", trSel=store("mc.trw")||"w-strength-a", trOpen="", trQ="", trG="all";
 const trVerSel={};
@@ -1631,7 +1650,7 @@ function renderTrPlan(el){
   if(!B.length){el.appendChild(h("p",{class:"why",text:"The plan comes with the synced data. Connect this device (top right) to load it."}))}
   const now=h("div",{class:"card tr-now"});
   if(b&&t<b[0])now.append(h("h3",{text:"Next: "+b[3]+" · from "+fmtShort(b[0])}),h("p",{class:"why",text:b[4]}));
-  else if(b)now.append(h("h3",{text:b[3]+" · "+trRange(b[0],b[1])}),h("p",{class:"why",text:b[4]}),nx?h("p",{class:"tr-meta",text:"Then "+nx[3]+" from "+fmtShort(nx[0])}):null);
+  else if(b)now.append(...[h("h3",{text:b[3]+" · "+trRange(b[0],b[1])}),h("p",{class:"why",text:b[4]}),nx?h("p",{class:"tr-meta",text:"Then "+nx[3]+" from "+fmtShort(nx[0])}):null].filter(Boolean));
   else if(B.length)now.append(h("h3",{text:"After the plan"}),h("p",{class:"why",text:"The plan ran to "+fmtShort(B[B.length-1][1])+". Sessions stay as composed."}));
   if(B.length)el.appendChild(now);
   // next 7 days from the calendar
@@ -1718,30 +1737,50 @@ function trRow(doc,ver,r,i,n){
   const q=(e&&e.q)||((r.name||"")+" tutorial");
   more.appendChild(h("div",{class:"tr-rowacts"},
     h("a",{class:"btn sm",href:ytUrl(q),target:"_blank",rel:"noopener",text:"YouTube ↗"}),
+    e&&e.p?h("button",{class:"btn sm",text:"Route",onclick:()=>trExSheet(e)}):null,
     h("span",{class:"grow"}),
     h("button",{class:"btn sm","aria-label":"Move up",disabled:i===0,text:"↑",onclick:()=>trSave(doc,d=>{const a=d.versions[ver];[a[i-1],a[i]]=[a[i],a[i-1]]})}),
     h("button",{class:"btn sm","aria-label":"Move down",disabled:i===n-1,text:"↓",onclick:()=>trSave(doc,d=>{const a=d.versions[ver];[a[i+1],a[i]]=[a[i],a[i+1]]})}),
     h("button",{class:"btn sm danger",text:"Remove",onclick:()=>{trOpen="";trSave(doc,d=>{d.versions[ver].splice(i,1)},"Removed "+(r.name||"exercise"))}})));
   row.appendChild(more);return row}
 function trRowFrom(e,name){return {id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),slot:"",ex:e?e.id:null,name:e?e.n:name,dose:""}}
-function trFilter(list){const q=trQ.trim().toLowerCase();return list.filter(e=>(trG==="all"||e.g===trG)&&(!q||(e.n+" "+(e.s||"")+" "+(e.c||"")+" "+e.g).toLowerCase().includes(q)))}
-function trLibTools(onChange){
+let trK=store("mc.trk")||"all"; // all | learn | can
+const trCanSet=()=>new Set(trMeta().can||[]);
+async function trSetCan(id,on){const m=(data.workouts||[]).find(w=>w.kind==="meta");const doc=m?clone(m):{id:"meta",kind:"meta"};
+  const s=new Set(doc.can||[]);if(on)s.add(id);else s.delete(id);doc.can=[...s].sort();return put("workouts",doc)}
+function trFilter(list){const q=trQ.trim().toLowerCase(),can=trCanSet();return list.filter(e=>(trG==="all"||e.g===trG)&&(trK==="all"||(trK==="can"?can.has(e.id):!can.has(e.id)&&!!e.p))&&(!q||(e.n+" "+(e.s||"")+" "+(e.c||"")+" "+e.g).toLowerCase().includes(q)))}
+function trLibTools(onChange,withK){
   const q=h("input",{type:"text",placeholder:"Search: pistol, crow, hamstrings, Ashtanga…","aria-label":"Search exercises",value:trQ});q.oninput=()=>{trQ=q.value;onChange(true)};
   const g=h("div",{class:"legend tr-groups"});
   for(const k of ["all"].concat(TR_GROUPS))g.appendChild(h("button",{class:"fchip","data-k":k,"aria-pressed":String(trG===k),text:k==="all"?"All":k,onclick:()=>{trG=k;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));onChange()}}));
-  return {wrap:h("div",{class:"tr-libtools"},q,g),q}}
+  let ks=null;if(withK){ks=h("div",{class:"seg tr-k",role:"group","aria-label":"Show"});
+    for(const[k,l]of [["all","All"],["learn","To learn"],["can","Can do"]])ks.appendChild(h("button",{"data-k":k,"aria-pressed":String(trK===k),text:l,onclick:()=>{trK=k;store("mc.trk",k);ks.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));onChange()}}))}
+  return {wrap:h("div",{class:"tr-libtools"},h("div",{class:"tr-searchrow"},q,ks),g),q}}
 function renderTrLib(el){
   const count=h("p",{class:"rc-count"}),cards=h("div",{class:"tr-tiles"});
-  const tools=trLibTools(keep=>{draw();if(keep)tools.q.focus()});el.append(tools.wrap,count,cards);
-  function draw(){const list=trFilter(window.EXLIB||[]);count.textContent=list.length+" exercise"+(list.length===1?"":"s");cards.innerHTML="";
+  const tools=trLibTools(keep=>{draw();if(keep)tools.q.focus()},true);el.append(tools.wrap,count,cards);
+  function draw(){const list=trFilter(window.EXLIB||[]),can=trCanSet();count.textContent=list.length+" exercise"+(list.length===1?"":"s")+(trK==="learn"?" with a route to learn":"");cards.innerHTML="";
     for(const e of list){const gate=trGate(e);
-      cards.appendChild(h("button",{class:"tr-tile",onclick:()=>trExSheet(e)},
+      cards.appendChild(h("button",{class:"tr-tile"+(can.has(e.id)?" can":""),onclick:()=>trExSheet(e)},
         e.img?h("img",{src:e.img.replace("ex/","ex/t/"),alt:"",loading:"lazy",decoding:"async"}):trThumb({name:e.n}),
-        h("b",{text:e.n}),h("span",{class:"tr-dose",text:e.s||""}),gate?h("span",{class:"pill tr-gate",text:gate[0]}):null))}}
+        h("b",{text:e.n}),h("span",{class:"tr-dose",text:e.s||""}),
+        (gate||can.has(e.id)||e.p)?h("span",{class:"tr-badges"},can.has(e.id)?h("span",{class:"pill tr-can",text:"✓ Can do"}):e.p?h("span",{class:"pill",text:"Route"}):null,gate?h("span",{class:"pill tr-gate",text:gate[0]}):null):null))}}
   draw()}
-function trExSheet(e){const {sh,close}=sheetShell(e.n);const gate=trGate(e);
-  if(e.img)sh.appendChild(h("img",{class:"tr-big",src:e.img,alt:e.n+": "+(e.s||""),decoding:"async"}));
-  sh.append(h("p",{class:"tr-cue"},e.s?h("b",{text:e.s+(e.c?". ":"")}):null,e.c||""),gate?h("p",{class:"tr-cue tr-gatep",text:gate[0]+": "+gate[1]+"."}):null,h("p",{class:"tr-meta",text:e.g}));
+function trExSheet(e){const {sh,close}=sheetShell(e.n);sh.classList.add("tr-exsheet");const gate=trGate(e);
+  const body=h("div",{class:"tr-exbody"});sh.appendChild(body);
+  function draw(){body.innerHTML="";const can=trCanSet(),has=can.has(e.id);
+    if(e.img)body.appendChild(h("img",{class:"tr-big",src:e.img,alt:e.n+": "+(e.s||""),decoding:"async"}));
+    body.appendChild(h("p",{class:"tr-cue"},e.s?h("b",{text:e.s+(e.c?". ":"")}):null,e.c||""));if(gate)body.appendChild(h("p",{class:"tr-cue tr-gatep",text:gate[0]+": "+gate[1]+"."}));
+    const tog=h("button",{class:"btn tr-cantog"+(has?" primary":""),"aria-pressed":String(has),text:has?"✓ I can do this":"I can do this",onclick:async()=>{if(await trSetCan(e.id,!has)){setTimeout(draw,30)}}});
+    body.appendChild(h("div",{class:"tr-canrow"},tog,h("span",{class:"tr-meta",text:e.g})));
+    if(e.p&&e.p.length){let next=false;const ol=h("ol",{class:"tr-route"});
+      for(const[t,id]of e.p){const x=id&&EX.get(id),done=!!(id&&can.has(id));let tag=null;
+        if(done)tag=h("span",{class:"pill tr-can",text:"✓"});else if(!next&&!has){next=true;tag=h("span",{class:"pill tr-next",text:"Next"})}
+        const inner=[x?trThumb({ex:id}):h("span",{class:"tr-th tr-dot","aria-hidden":"true"}),h("span",{class:"tr-tx"},x?h("b",{text:x.n}):null,(!x||t.toLowerCase()!==x.n.toLowerCase())?h("span",{class:x?"tr-dose":"",text:t}):null),tag];
+        ol.appendChild(h("li",{class:done?"done":""},x?h("button",{class:"tr-step",onclick:()=>{close();trExSheet(x)}},...inner):h("div",{class:"tr-step"},...inner)))}
+      body.append(h("h3",{class:"tr-sh3",text:"How to get there"}),ol)}
+    if(e.r)body.appendChild(h("p",{class:"tr-ready"},h("b",{text:"Ready when "}),e.r))}
+  draw();
   sh.appendChild(h("div",{class:"actions"},h("div",{class:"left"},h("a",{class:"btn",href:ytUrl(e.q||e.n+" tutorial"),target:"_blank",rel:"noopener",text:"YouTube ↗"})),
     h("button",{class:"btn",text:"Close",onclick:close}),h("button",{class:"btn primary",text:"+ Session",onclick:()=>{close();trAddTo(e)}})))}
 function trAddTo(e){const {sh,close}=sheetShell("Add “"+e.n+"” to…");
