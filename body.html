@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Body &amp; rhythm</title>
+<meta name="theme-color" content="#2f6b5e"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap">
+<style>
+:root{--bg:#f2f4f1;--paper:#fbfcfa;--ink:#1d2622;--muted:#5f6b66;--line:#dde2dd;--line-strong:#c6cdc7;--accent:#2f6b5e;--accent-ink:#fff;--mark:#f8efcc;
+ --display:"Young Serif",Georgia,"Times New Roman",serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#121715;--paper:#181e1b;--ink:#e6ece8;--muted:#9aa7a1;--line:#29312d;--line-strong:#38423d;--accent:#7cc4b1;--accent-ink:#0f1513;--mark:#4a3f19;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+a{color:var(--accent)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.hrow{display:flex;align-items:center;gap:10px;max-width:980px;margin:0 auto}
+h1{font-family:var(--display);font-weight:400;font-size:22px;margin:0;white-space:nowrap}
+.back{font-weight:600;text-decoration:none;font-size:14px;white-space:nowrap;padding:6px 0}
+.search{flex:1;min-width:0;max-width:340px;margin-left:auto;border:1px solid var(--line-strong);background:var(--paper);border-radius:9px;padding:7px 11px;font:inherit;font-size:16px;color:inherit}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:980px;margin:8px auto 0;padding-bottom:8px}
+.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:500;padding:6px 12px;border-radius:8px;font-size:14.5px;white-space:nowrap}
+.tabs a[aria-selected=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:6px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:12px 0 4px;position:sticky;top:calc(var(--hdr,100px) - 1px);background:var(--bg);z-index:10}
+.chip{flex:none;text-decoration:none;color:var(--ink);border:1px solid var(--line-strong);background:var(--paper);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+section{padding-top:8px;scroll-margin-top:calc(var(--hdr,110px) + 52px)}
+h2{font-family:var(--display);font-weight:400;font-size:24px;margin:22px 0 8px;line-height:1.25}
+p{margin:8px 0;max-width:78ch}
+p.pk{margin:20px 0 6px;font-size:16px}
+ul{margin:8px 0;padding-left:20px;max-width:80ch}
+li{margin:5px 0}
+.tw{overflow-x:auto;margin:8px 0 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45}
+th,td{padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-size:12.5px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
+td{border-top:1px solid var(--line)}
+tbody tr:first-child td{border-top:0}
+table.c5{min-width:760px}
+figure{margin:12px 0 20px}
+figure img{width:100%;height:auto;display:block;background:#fff;border-radius:12px;border:1px solid var(--line)}
+.ref{padding-left:2.2em;text-indent:-2.2em;font-size:14px;margin:6px 0;overflow-wrap:anywhere}
+mark{background:var(--mark);color:inherit;border-radius:3px}
+.res h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 0;font-weight:600}
+.none{color:var(--muted);padding:30px 0}
+@media (max-width:640px){
+ .hrow h1{font-size:20px}
+ table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+ table.stack{min-width:0}
+ table.stack colgroup,table.stack thead{display:none}
+ table.stack tr{padding:9px 12px;border-top:1px solid var(--line)}
+ table.stack tbody tr:first-child{border-top:0}
+ table.stack td{padding:2px 0;border:0}
+ table.stack td.e{display:none}
+ table.stack td:first-child{font-size:15px}
+ table.stack td:not(:first-child)[data-h]:not([data-h=""])::before{content:attr(data-h);display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+ table.two{min-width:0}
+ table.two col:first-child{width:34%!important}
+}
+@media print{header,.chips{display:none}.panel{display:block!important}}
+</style></head>
+<body>
+<!-- The content is private: it loads from the private data repository with the key this device uses for the Calendar, and is kept on the device for offline use. -->
+<header>
+ <div class="hrow"><a class="back" href="./" aria-label="Back to the Calendar">‹ Calendar</a><h1>Body &amp; rhythm</h1>
+ <input class="search" id="q" type="search" placeholder="Search" aria-label="Search the manual" autocomplete="off"></div>
+ <div id="tabsSlot"></div>
+</header>
+<main>
+<p class="none" id="msg">Loading…</p>
+<div id="res" class="res" hidden></div>
+<div id="panelsSlot"></div>
+</main>
+<script>
+function startPage(){
+const tabs=[...document.querySelectorAll('.tabs a')],panels=[...document.querySelectorAll('.panel')],q=document.getElementById('q'),res=document.getElementById('res');
+const hdr=()=>document.documentElement.style.setProperty('--hdr',document.querySelector('header').offsetHeight+'px');
+let cur='';
+function show(t,sec){if(!panels.some(p=>p.dataset.t===t))t='rules';cur=t;
+ tabs.forEach(a=>a.setAttribute('aria-selected',String(a.dataset.t===t)));panels.forEach(p=>p.hidden=p.dataset.t!==t||!!q.value.trim());res.hidden=!q.value.trim();
+ const a=tabs.find(a=>a.dataset.t===t);if(a)a.scrollIntoView({inline:'nearest',block:'nearest'});
+ try{localStorage.setItem('br.tab',t)}catch(_){}
+ if(sec){const el=document.getElementById(t+'/'+sec);if(el){el.scrollIntoView();return}}window.scrollTo(0,0)}
+function route(){if(q.value){q.value='';search()}const h=decodeURIComponent(location.hash.slice(1));if(!h){let t='rules';try{t=localStorage.getItem('br.tab')||t}catch(_){}show(t);return}const[t,s]=h.split('/');show(t,s)}
+window.addEventListener('hashchange',route);
+// chips follow the scroll position
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const id=e.target.id;document.querySelectorAll('.chip').forEach(c=>{const on=c.getAttribute('href')==='#'+id;c.classList.toggle('on',on);if(on)c.scrollIntoView({inline:'nearest',block:'nearest'})})}},{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+// search across all tabs
+function mark(root,w){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),hits=[];let n;while(n=tw.nextNode())if(n.nodeValue.toLowerCase().includes(w))hits.push(n);
+ for(const t of hits){const v=t.nodeValue,lo=v.toLowerCase(),f=document.createDocumentFragment();let i=0,j;while((j=lo.indexOf(w,i))>=0){f.append(v.slice(i,j));const m=document.createElement('mark');m.textContent=v.slice(j,j+w.length);f.append(m);i=j+w.length}f.append(v.slice(i));t.replaceWith(f)}}
+let st;function search(){clearTimeout(st);st=setTimeout(()=>{const w=q.value.trim().toLowerCase();res.innerHTML='';
+ if(!w){res.hidden=true;show(cur||'rules');return}panels.forEach(p=>p.hidden=true);tabs.forEach(a=>a.setAttribute('aria-selected','false'));res.hidden=false;let n=0;
+ for(const p of panels){let head=false;for(const s of p.querySelectorAll('section')){if(!s.textContent.toLowerCase().includes(w))continue;
+   if(!head){const h=document.createElement('h3');h.textContent=p.dataset.label;res.append(h);head=true}
+   const c=s.cloneNode(true);c.removeAttribute('id');
+   // keep only the blocks that contain the word, plus the heading
+   for(const b of [...c.children])if(b.tagName!=='H2'&&!b.textContent.toLowerCase().includes(w))b.remove();
+   c.querySelectorAll('tbody tr').forEach(r=>{if(!r.textContent.toLowerCase().includes(w))r.remove()});
+   mark(c,w);res.append(c);n++}}
+ if(!n){const d=document.createElement('p');d.className='none';d.textContent='Nothing found.';res.append(d)}window.scrollTo(0,0)},150)}
+q.addEventListener('input',search);
+window.addEventListener('resize',hdr);hdr();route();
+}
+
+(async function(){
+const msg=document.getElementById("msg"),KEY="./_private/body.html",CN="calendar-private";
+const conf=()=>{try{return Object.assign({branch:"main",repo:window.CAL_REPO||""},JSON.parse(localStorage.getItem("cal1.conf")||"{}"))}catch(_){return {}}};
+async function cached(){try{const c=await caches.open(CN);const r=await c.match(KEY);return r?{html:await r.text(),sha:r.headers.get("x-sha")||""}:null}catch(_){return null}}
+async function keep(html,sha){try{const c=await caches.open(CN);await c.put(KEY,new Response(html,{headers:{"content-type":"text/html","x-sha":sha}}))}catch(_){}}
+function put(html){const t=document.createElement("template");t.innerHTML=html;document.getElementById("tabsSlot").replaceWith(t.content.querySelector(".tabs"));document.getElementById("panelsSlot").replaceWith(...t.content.querySelector("#panels").childNodes);msg.hidden=true;startPage()}
+async function gh(path,raw){const c=conf();return fetch("https://api.github.com/repos/"+c.repo+path,{cache:"no-store",headers:{Authorization:"Bearer "+c.token,Accept:raw?"application/vnd.github.raw":"application/vnd.github+json"}})}
+const have=await cached();if(have)put(have.html);
+const c=conf();
+if(!c.token||!c.repo){if(!have)msg.textContent="This page loads from the private Calendar data. Connect this device in the Calendar first (Connect, top right).";return}
+if(!navigator.onLine){if(!have)msg.textContent="Offline, and the manual is not on this device yet.";return}
+try{const l=await gh("/contents/manual?ref="+encodeURIComponent(c.branch||"main"));if(!l.ok)throw new Error(l.status);const f=(await l.json()).find(x=>x.name==="body.html");if(!f)throw new Error("missing");
+  if(have&&have.sha===f.sha)return;
+  const r=await gh("/contents/manual/body.html?ref="+encodeURIComponent(c.branch||"main"),true);if(!r.ok)throw new Error(r.status);const html=await r.text();await keep(html,f.sha);
+  if(have)location.reload();else put(html)}
+catch(e){if(!have)msg.textContent="The manual could not load ("+(e&&e.message||e)+"). Check the connection in the Calendar."}
+})();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>

@@ -10,13 +10,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Calendar">
 <meta name="robots" content="noindex">
 <script src="config.js"></script>
-<script>window.CAL_BUILD="20261116132232";
+<script src="ex.js"></script>
+<script>window.CAL_BUILD="20261130182146";
 /* Calendar app: local-first store on this device + sync with a private GitHub repository.
    Same interface the page expects from claude.use("db"): collection(c).onSnapshot(cb) / doc(id).set(d) / doc(id).delete().
    Data lives in data/<collection>.json in the repository: one object, id -> document; every document carries _t (last change,
    ms since 1970) and a deleted document is kept for a while as {_del:true,_t}. */
 (function(){
-const COLLS=["items","lists","goals","habits","weeks","recipes","settings","subs","subcache"];
+const COLLS=["items","lists","goals","habits","weeks","recipes","settings","subs","subcache","workouts"];
 const P="cal1.";
 const ls={get:k=>{try{return localStorage.getItem(P+k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(P+k,v);return true}catch(_){return false}},del:k=>{try{localStorage.removeItem(P+k)}catch(_){}}};
 const conf=()=>{try{return Object.assign({repo:window.CAL_REPO||"",branch:"main"},JSON.parse(ls.get("conf")||"{}"))}catch(_){return {repo:window.CAL_REPO||"",branch:"main"}}};
@@ -632,6 +633,88 @@ body.pasting .col,body.pasting .mc,body.pasting .ad{cursor:copy}body.pasting .to
 .td-act{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:760px){.blk .bt,.blk .bf,.td-add{font-size:16px}.top .tabs button{padding:6px 6px;font-size:13.5px}}
 @media (min-width:900px){.lcard.pcard{grid-column:span 2}}
+/* training */
+#view-train a:not(.btn){color:var(--accent)}
+.tr-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tr-top .tr-book{margin-left:auto;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.tr-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tr-chips::-webkit-scrollbar{display:none}
+.tr-chips .tr-new{border-style:dashed;color:var(--muted)}
+.tr-title{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:6px 0 4px}
+.tr-title h2{font-family:var(--display);font-weight:400;font-size:23px;margin:0}
+.tr-meta{color:var(--muted);font-size:13px}
+.tr-vers{margin:6px 0 4px;max-width:100%;overflow-x:auto}
+.tr-vers button.cur::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:2px;opacity:.75}
+.tr-when-line{margin:4px 0 8px;max-width:76ch}
+.tr-warm{font-size:13.5px;line-height:1.45;margin:4px 0;max-width:76ch;user-select:text;-webkit-user-select:text}
+.tr-warm b{font-weight:600;margin-right:4px}
+.tr-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;max-width:780px;margin-top:10px}
+.tr-row+.tr-row{border-top:1px solid var(--line)}
+.tr-h{display:flex;gap:11px;align-items:center;width:100%;border:0;background:none;padding:8px 12px 8px 8px;text-align:left;color:inherit;font:inherit;min-height:58px;cursor:pointer}
+.tr-h:hover{background:var(--bg)}
+.tr-th{width:68px;height:43px;border-radius:7px;object-fit:cover;background:#fff;flex:none;border:1px solid var(--line)}
+.tr-noimg{background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:16px;color:var(--muted);letter-spacing:.04em}
+.tr-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tr-tx b{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.tr-dose{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.tr-slot{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--accent);text-transform:uppercase}
+.tr-chev{color:var(--muted);font-size:20px;line-height:1;transition:transform .15s;flex:none}
+.tr-row.open .tr-chev{transform:rotate(90deg)}
+.tr-gate{flex:none;color:var(--danger);border-color:currentColor;background:transparent}
+.tr-more{padding:2px 12px 14px;display:flex;flex-direction:column;gap:10px}
+.tr-big{width:100%;max-width:560px;aspect-ratio:16/10;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--line);display:block}
+.tr-cue{font-size:13.5px;line-height:1.45;margin:0;max-width:70ch;user-select:text;-webkit-user-select:text}
+.tr-gatep{color:var(--danger);font-size:12.5px}
+.tr-form{display:grid;grid-template-columns:3fr 1fr;gap:8px;max-width:560px}
+.tr-form label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.tr-form .tr-f1{grid-column:1/-1}
+.tr-form input{font-size:15px}
+.tr-alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tr-alts .tr-meta{width:100%;font-size:11.5px}
+.tr-alts .fchip{text-align:left}
+.tr-rowacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tr-rowacts .grow{flex:1}
+.tr-rowacts a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.tr-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;max-width:780px}
+.tr-h3{font-family:var(--display);font-weight:400;font-size:18px;margin:22px 0 8px}
+.tr-now{max-width:780px}
+.tr-now .why{margin:0}
+.tr-day .tr-when{display:flex;flex-direction:column;width:78px;flex:none;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tr-day .tr-when b{color:var(--ink);font-weight:600}
+.tr-tbl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;max-width:780px;font-size:13.5px;line-height:1.4}
+.tr-tr{display:grid;grid-template-columns:150px 110px 1fr;gap:4px 12px;padding:8px 12px;align-items:baseline}
+.tr-tr+.tr-tr{border-top:1px solid var(--line)}
+.tr-tr.cur{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.tr-tr .tr-d{color:var(--muted);font-variant-numeric:tabular-nums}
+.tr-2 .tr-tr{grid-template-columns:170px 1fr}
+.tr-libtools input[type=text]{max-width:420px;width:100%}
+.tr-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tr-groups::-webkit-scrollbar{display:none}
+.tr-groups .fchip{flex:none;white-space:nowrap}
+.tr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tr-tile{display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:6px 6px 9px;color:inherit;font:inherit;min-width:0;cursor:pointer}
+.tr-tile:hover{border-color:var(--accent)}
+.tr-tile img,.tr-tile .tr-th{width:100%;height:auto;aspect-ratio:16/10;border-radius:8px;background:#fff;border:1px solid var(--line);margin-bottom:4px;object-fit:cover}
+.tr-tile .tr-noimg{font-size:26px;background:var(--bg)}
+.tr-tile b{font-size:14px;font-weight:600;padding:0 4px;overflow-wrap:anywhere}
+.tr-tile .tr-dose{font-size:12px;padding:0 4px;line-height:1.3}
+.tr-tile .tr-gate{align-self:flex-start;margin:3px 4px 0}
+.actions .left a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+.tr-pick{width:min(620px,100%)}
+.tr-own{display:flex;gap:8px}.tr-own input{flex:1;min-width:0}
+.tr-plist{max-height:50vh}
+.tr-prow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+@media (max-width:600px){
+  .tr-tiles{grid-template-columns:1fr 1fr;gap:8px}
+  .tr-tr{grid-template-columns:1fr auto}.tr-tr>span:last-child{grid-column:1/-1}
+  .tr-2 .tr-tr{grid-template-columns:1fr}
+  .tr-th{width:60px;height:38px}
+}
+@media (max-width:430px){
+  .top .tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .top .tabs::-webkit-scrollbar{display:none}
+  .top .tabs button{flex:0 0 auto;padding:6px 7px;font-size:13px}
+}
 #printcard{display:none}
 @media print{
   @page{margin:12mm}
@@ -660,6 +743,7 @@ body.pasting .col,body.pasting .mc,body.pasting .ad{cursor:copy}body.pasting .to
       <button role="tab" data-v="recipes" aria-selected="false">Recipes</button>
       <button role="tab" data-v="goals" aria-selected="false">Goals</button>
       <button role="tab" data-v="habits" aria-selected="false">Habits</button>
+      <button role="tab" data-v="train" aria-selected="false">Training</button>
     </div>
     <span class="grow g1"></span>
     <button class="timerpill" id="timerPill" hidden></button>
@@ -695,6 +779,7 @@ body.pasting .col,body.pasting .mc,body.pasting .ad{cursor:copy}body.pasting .to
   <section class="view" id="view-recipes" hidden data-live></section>
   <section class="view" id="view-goals" hidden data-live></section>
   <section class="view" id="view-habits" hidden data-live></section>
+  <section class="view" id="view-train" hidden data-live></section>
 </div>
 
 <script>
@@ -721,7 +806,7 @@ const newId=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function h(tag,props,...kids){const e=document.createElement(tag);if(props)for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e[k]=v;else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
 
-const data={items:[],lists:[],goals:[],habits:[],weeks:[],recipes:[],settings:[],subs:[],subcache:[]};
+const data={items:[],lists:[],goals:[],habits:[],weeks:[],recipes:[],settings:[],subs:[],subcache:[],workouts:[]};
 let loaded=false, db=null, writable=true, needsRender=false;
 let items=data.items;
 let hidden=new Set((store("mc.hidden")||"").split(",").filter(Boolean));
@@ -906,14 +991,15 @@ document.addEventListener("focusout",()=>{if(needsRender)setTimeout(()=>{const a
 function render(){
   document.getElementById("app").className="wrap mode-"+mode;
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===view));
-  for(const v of ["cal","today","lists","recipes","goals","habits"])$("view-"+v).hidden=v!==view;
+  for(const v of ["cal","today","lists","recipes","goals","habits","train"])$("view-"+v).hidden=v!==view;
   document.querySelectorAll(".wk-only").forEach(e=>e.hidden=!(view==="cal"||view==="habits"));
   document.querySelectorAll(".cal-only").forEach(e=>e.hidden=view!=="cal");
   const m=mondayOf(cursor);
   $("range").textContent=(view==="cal"&&mode==="month")?MONTHS[Number(cursor.slice(5,7))-1]+" "+cursor.slice(0,4):(view==="habits"||mode==="week")?fmtShort(m)+" – "+fmtShort(addDays(m,6))+" "+addDays(m,6).slice(0,4):DOW[isoDow(cursor)-1]+" "+fmtShort(cursor)+" "+cursor.slice(0,4);
   if(view==="cal"&&mode!=="month"){const vw=vubWeek(m);if(vw)$("range").textContent+=" · VUB week "+vw}
   $("jump").value=cursor;if(view!=="cal"&&sel)clearSel();
-  if(view==="cal")renderCal();else if(view==="today")renderToday();else if(view==="lists")renderLists();else if(view==="recipes")renderRecipes();else if(view==="goals")renderGoals();else renderHabits();
+  if(view==="cal")renderCal();else if(view==="today")renderToday();else if(view==="lists")renderLists();else if(view==="recipes")renderRecipes();else if(view==="goals")renderGoals();else if(view==="train")renderTrain();else renderHabits();
+  const tb=document.querySelector('.tabs button[aria-selected="true"]');if(tb&&tb.parentNode.scrollWidth>tb.parentNode.clientWidth){const p=tb.parentNode,l=tb.offsetLeft-p.offsetLeft;if(l<p.scrollLeft||l+tb.offsetWidth>p.scrollLeft+p.clientWidth)p.scrollLeft=l-(p.clientWidth-tb.offsetWidth)/2}
 }
 function notReady(el){if(!db){el.innerHTML='<div class="msg">Data can\'t load here. Open it in the Claude app while signed in.</div>';return true}if(!loaded){el.innerHTML='<div class="msg">Loading…</div>';return true}return false}
 
@@ -1510,6 +1596,188 @@ function openRecipePicker(o,d){
   function draw(){syncChips(f);
     box.innerHTML="";for(const r of sortedRecipes().filter(recipeMatches))box.appendChild(recipeCard(r,{onPick:async rr=>{if(await putRecipeInBlock(rr,o,d))close()}}))}
   draw();sh.appendChild(h("div",{class:"actions"},h("button",{class:"btn",text:"Close",onclick:close})))}
+
+/* ---------- training: plan, sessions (composer), exercise library ---------- */
+/* plan, blocks, rules, tests and limits live in the private data (workouts/meta); sessions are workouts documents */
+const trMeta=()=>(data.workouts||[]).find(w=>w.kind==="meta")||{};
+const trBlocks=()=>trMeta().blocks||[];
+function trGate(e){const m=trMeta(),k=e&&m.exgates&&m.exgates[e.id];return k&&m.gates?m.gates[k]:null}
+const TR_GROUPS=["Climbing","Strength","Push, handstand","Calisthenics","Arm balances","Backbends, inversions","Hips, twists","Acrobatics","Pilates","Acroyoga"];
+const EX=new Map((window.EXLIB||[]).map(e=>[e.id,e]));
+let trSub=store("mc.trs")||"plan", trSel=store("mc.trw")||"w-strength-a", trOpen="", trQ="", trG="all";
+const trVerSel={};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ytUrl=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+function trRange(a,b){const[ya,ma,da]=a.split("-").map(Number),[yb,mb,db]=b.split("-").map(Number);return ma===mb?da+"–"+db+" "+MON[mb-1]:da+" "+MON[ma-1]+" – "+db+" "+MON[mb-1]}
+function trBlock(d){const B=trBlocks();for(const b of B)if(d>=b[0]&&d<=b[1])return b;if(B.length&&d<B[0][0])return B[0];return null}
+function trDocs(){return (data.workouts||[]).filter(w=>w.kind!=="meta"&&w.versions).sort((a,b)=>(a.order||99)-(b.order||99)||(a.name||"").localeCompare(b.name||""))}
+function trCurVer(doc,d){const b=trBlock(d||todayStr());if(!b)return null;const v=(doc.vers||[]).find(v=>(v[2]||[]).includes(b[2]));return v?v[0]:null}
+function trVer(doc){const s=trVerSel[doc.id];if(s&&doc.versions&&doc.versions[s])return s;return trCurVer(doc)||(doc.vers&&doc.vers[0]?doc.vers[0][0]:"main")}
+function trVerLabel(doc,k){const v=(doc.vers||[]).find(v=>v[0]===k);return v?v[1]:k}
+async function trSave(doc,fn,label){const before=clone(doc),d=clone(doc);fn(d);const ok=await put("workouts",d);if(ok&&label)pushUndo(label,()=>put("workouts",before));return ok}
+function trThumb(r,big){const e=r.ex&&EX.get(r.ex);if(e&&e.img)return h("img",{class:big?"tr-big":"tr-th",src:big?e.img:e.img.replace("ex/","ex/t/"),alt:big?(e.n+": "+(e.s||"")):"",loading:"lazy",decoding:"async"});
+  const nm=(r.name||(e&&e.n)||"").replace(/[^A-Za-zÀ-ÿ ]/g," ").trim().split(/\s+/).filter(w=>w.length>2||/^[A-Z]/.test(w));return big?null:h("span",{class:"tr-th tr-noimg","aria-hidden":"true",text:nm.slice(0,2).map(w=>w[0].toUpperCase()).join("")})}
+function trGo(id,ver){trSel=id;store("mc.trw",id);if(ver)trVerSel[id]=ver;trSub="sessions";store("mc.trs",trSub);trOpen="";render();window.scrollTo({top:0})}
+function renderTrain(){
+  const el=$("view-train");el.innerHTML="";
+  const seg=h("div",{class:"seg tr-sub",role:"group","aria-label":"Training"});
+  for(const[k,l]of [["plan","Plan"],["sessions","Sessions"],["library","Exercises"]])seg.appendChild(h("button",{"aria-pressed":String(trSub===k),text:l,onclick:()=>{trSub=k;store("mc.trs",k);trOpen="";render()}}));
+  el.appendChild(h("div",{class:"tr-top"},seg,h("a",{class:"btn tr-book",href:"body.html",text:"Body & rhythm"})));
+  if(trSub==="library"){renderTrLib(el);return}
+  if(notReady(el.appendChild(h("div"))))return;
+  if(trSub==="plan")renderTrPlan(el);else renderTrSessions(el)}
+function renderTrPlan(el){
+  const t=todayStr(),B=trBlocks(),M=trMeta(),b=trBlock(t);const i=b?B.indexOf(b):-1,nx=i>=0?B[i+1]:null;
+  if(!B.length){el.appendChild(h("p",{class:"why",text:"The plan comes with the synced data. Connect this device (top right) to load it."}))}
+  const now=h("div",{class:"card tr-now"});
+  if(b&&t<b[0])now.append(h("h3",{text:"Next: "+b[3]+" · from "+fmtShort(b[0])}),h("p",{class:"why",text:b[4]}));
+  else if(b)now.append(h("h3",{text:b[3]+" · "+trRange(b[0],b[1])}),h("p",{class:"why",text:b[4]}),nx?h("p",{class:"tr-meta",text:"Then "+nx[3]+" from "+fmtShort(nx[0])}):null);
+  else if(B.length)now.append(h("h3",{text:"After the plan"}),h("p",{class:"why",text:"The plan ran to "+fmtShort(B[B.length-1][1])+". Sessions stay as composed."}));
+  if(B.length)el.appendChild(now);
+  // next 7 days from the calendar
+  const docs=trDocs(),wk=h("div",{class:"tr-list"});let n=0;
+  for(let k=0;k<7;k++){const d=addDays(t,k);
+    for(const o of eventsOn(d).filter(o=>(o.it.cat==="sport"&&!/^(walk|wandel|long walk)/i.test(o.it.title||""))||/yoga/i.test(o.it.title||"")).sort((a,c)=>mins(a.it.start)-mins(c.it.start))){n++;
+      const title=o.it.title||"",doc=docs.find(w=>w.match&&title.startsWith(w.match)),ver=doc?trCurVer(doc,d):null;
+      const note=(o.it.notes||"").split("\n").map(x=>x.trim()).filter(Boolean);
+      const row=h("button",{class:"tr-h tr-day",onclick:()=>doc?trGo(doc.id,ver):openEditor(o.it,d)},
+        h("span",{class:"tr-when"},h("b",{text:k===0?"Today":k===1?"Tomorrow":DOW[isoDow(d)-1]+" "+fmtShort(d)}),h("span",{text:o.it.start||""})),
+        h("span",{class:"tr-tx"},h("b",{text:title.split(" · ")[0]+(ver?" · "+trVerLabel(doc,ver):"")}),note.length?h("span",{class:"tr-dose",text:note[0]}):null),
+        h("span",{class:"tr-chev","aria-hidden":"true",text:"›"}));
+      wk.appendChild(h("div",{class:"tr-row"},row))}}
+  el.appendChild(h("h3",{class:"tr-h3",text:"Next 7 days"}));
+  el.appendChild(n?wk:h("p",{class:"why",text:"No training in the calendar in the next 7 days."}));
+  el.appendChild(h("h3",{class:"tr-h3",text:"Sessions"}));
+  const ses=h("div",{class:"tr-chips"});for(const w of docs)ses.appendChild(h("button",{class:"rc-col",text:w.name,onclick:()=>trGo(w.id)}));el.appendChild(ses);
+  if(!B.length)return;
+  el.appendChild(h("h3",{class:"tr-h3",text:"Blocks"}));
+  const bl=h("div",{class:"tr-tbl"});
+  for(const x of B)bl.appendChild(h("div",{class:"tr-tr"+(b===x&&t>=x[0]?" cur":"")},h("b",{text:x[3]}),h("span",{class:"tr-d",text:trRange(x[0],x[1])}),h("span",{text:x[4]})));
+  el.appendChild(bl);
+  el.appendChild(h("h3",{class:"tr-h3",text:"How to step up"}));
+  const ru=h("div",{class:"tr-tbl tr-2"});for(const[k,v]of M.rules||[])ru.appendChild(h("div",{class:"tr-tr"},h("b",{text:k}),h("span",{text:v})));el.appendChild(ru);
+  el.appendChild(h("h3",{class:"tr-h3",text:"Tests · log every result"}));
+  const te=h("div",{class:"tr-tbl tr-2"});for(const[k,v]of M.tests||[])te.appendChild(h("div",{class:"tr-tr"},h("b",{text:k}),h("span",{text:v})));el.appendChild(te);
+  el.appendChild(h("p",{class:"why",style:"margin-top:14px"},M.week?M.week+" ":"","Science, food, skills and the full charts: ",h("a",{href:"body.html",text:"Body & rhythm"}),"."))}
+function renderTrSessions(el){
+  const docs=trDocs();let doc=docs.find(w=>w.id===trSel)||docs[0];
+  if(!doc){el.appendChild(h("p",{class:"why",text:"No sessions yet. The plan sessions come with the synced data; or make one."}));el.appendChild(h("button",{class:"btn primary",text:"+ New session",onclick:trNewSession}));return}
+  trSel=doc.id;
+  const chips=h("div",{class:"tr-chips",role:"tablist","aria-label":"Sessions"});
+  for(const w of docs)chips.appendChild(h("button",{class:"rc-col",role:"tab","aria-pressed":String(w.id===doc.id),text:w.name,onclick:()=>{trSel=w.id;store("mc.trw",w.id);trOpen="";render()}}));
+  chips.appendChild(h("button",{class:"rc-col tr-new",text:"+ New",onclick:trNewSession}));
+  el.appendChild(chips);
+  const ver=trVer(doc),cur=trCurVer(doc);
+  el.appendChild(h("div",{class:"tr-title"},h("h2",{text:doc.name}),doc.sub?h("span",{class:"tr-meta",text:doc.sub}):null));
+  if((doc.vers||[]).length>1){const vs=h("div",{class:"seg tr-vers",role:"group","aria-label":"Version"});
+    for(const[k,l]of doc.vers)vs.appendChild(h("button",{class:k===cur?"cur":"","aria-pressed":String(k===ver),title:k===cur?"Current block":"",text:l,onclick:()=>{trVerSel[doc.id]=k;trOpen="";render()}}));
+    el.appendChild(vs)}
+  const v=(doc.vers||[]).find(x=>x[0]===ver),bls=v?trBlocks().filter(b=>(v[2]||[]).includes(b[2])):[];
+  if(bls.length&&!doc.match){const rg=[];for(const b of bls){const L=rg[rg.length-1];if(L&&addDays(L[1],1)===b[0])L[1]=b[1];else rg.push([b[0],b[1]])}el.appendChild(h("p",{class:"tr-meta tr-when-line",text:rg.map(r=>trRange(r[0],r[1])).join(" · ")}))}
+  else if(bls.length)el.appendChild(h("p",{class:"tr-meta tr-when-line",text:bls.map(b=>trRange(b[0],b[1])+(b[3].includes(",")?" ("+b[3].split(", ")[1]+")":"")+": "+b[4].split(". ")[0]).join(" · ")}));
+  if(doc.warm)el.appendChild(h("p",{class:"tr-warm"},h("b",{text:"Warm-up "}),doc.warm));
+  if(doc.how)el.appendChild(h("p",{class:"tr-warm"},h("b",{text:"How "}),doc.how));
+  const rows=(doc.versions&&doc.versions[ver])||[];
+  const list=h("div",{class:"tr-list"});
+  rows.forEach((r,i)=>list.appendChild(trRow(doc,ver,r,i,rows.length)));
+  if(!rows.length)list.appendChild(h("p",{class:"why",style:"padding:12px",text:"Empty. Add exercises from the library or your own."}));
+  el.appendChild(list);
+  const tv=doc.plan&&doc.plan[ver],changed=tv&&JSON.stringify(tv)!==JSON.stringify(rows);
+  const acts=h("div",{class:"tr-acts"},
+    h("button",{class:"btn primary",text:"+ Exercise",onclick:()=>trPicker(doc,ver)}),
+    h("button",{class:"btn",text:"Details",onclick:()=>trDetails(doc)}),
+    h("button",{class:"btn",text:"Copy as new",onclick:()=>trCopy(doc,ver)}),
+    changed?h("button",{class:"btn",text:"Back to the plan",onclick:()=>trSave(doc,d=>{d.versions[ver]=clone(tv)},doc.name+" "+trVerLabel(doc,ver)+" back to the plan")}):null,
+    !doc.plan?h("button",{class:"btn",text:"+ Version",onclick:()=>trAddVersion(doc,ver)}):null);
+  el.appendChild(acts)}
+function trRow(doc,ver,r,i,n){
+  const key=doc.id+"/"+ver+"/"+(r.id||i),open=trOpen===key,e=r.ex&&EX.get(r.ex);
+  const gate=trGate(e);
+  const head=h("button",{class:"tr-h","aria-expanded":String(open),onclick:()=>{trOpen=open?"":key;render()}},
+    trThumb(r),
+    h("span",{class:"tr-tx"},r.slot?h("span",{class:"tr-slot",text:r.slot}):null,h("b",{text:r.name||(e&&e.n)||"Exercise"}),r.dose?h("span",{class:"tr-dose",text:r.dose}):null),
+    gate?h("span",{class:"pill tr-gate",title:gate[1],text:gate[0]}):null,
+    h("span",{class:"tr-chev","aria-hidden":"true",text:"›"}));
+  const row=h("div",{class:"tr-row"+(open?" open":"")},head);
+  if(!open)return row;
+  const more=h("div",{class:"tr-more"});
+  const big=trThumb(r,true);if(big)more.appendChild(big);
+  if(e&&(e.s||e.c))more.appendChild(h("p",{class:"tr-cue"},e.s?h("b",{text:e.s+". "}):null,e.c||""));
+  if(gate)more.appendChild(h("p",{class:"tr-cue tr-gatep",text:gate[0]+": "+gate[1]+"."}));
+  const upd=(k,val)=>trSave(doc,d=>{const x=d.versions[ver].find(z=>z.id===r.id)||d.versions[ver][i];x[k]=val});
+  const fName=h("input",{type:"text",value:r.name||"","aria-label":"Name"});fName.onchange=()=>upd("name",fName.value.trim());
+  const fDose=h("input",{type:"text",value:r.dose||"",placeholder:"3 × 8 · 2 × 20 s · …","aria-label":"Sets and reps"});fDose.onchange=()=>upd("dose",fDose.value.trim());
+  const fSlot=h("input",{type:"text",value:r.slot||"",placeholder:"A1, warm-up…","aria-label":"Label"});fSlot.onchange=()=>upd("slot",fSlot.value.trim());
+  more.appendChild(h("div",{class:"tr-form"},h("label",{class:"tr-f1"},"Sets, reps, time",fDose),h("label",{class:"tr-f3"},"Name",fName),h("label",{class:"tr-f2"},"Label",fSlot)));
+  // other versions of this slot (from the plan)
+  if(doc.plan&&r.slot){const seen=new Set((doc.versions[ver]||[]).map(z=>z.ex+"|"+z.name+"|"+z.dose)),here=new Set((doc.versions[ver]||[]).filter(z=>z!==r).map(z=>z.ex+"|"+z.name)),alts=[];
+    for(const[k,l]of doc.vers||[])for(const a of (doc.plan[k]||[]))if(a.slot===r.slot&&!here.has(a.ex+"|"+a.name)){const s=a.ex+"|"+a.name+"|"+a.dose;if(!seen.has(s)){seen.add(s);alts.push([l,a])}}
+    if(alts.length){const box=h("div",{class:"tr-alts"},h("span",{class:"tr-meta",text:"Other blocks"}));
+      for(const[l,a]of alts)box.appendChild(h("button",{class:"fchip",title:a.dose,text:l+": "+(a.name===r.name?a.dose:a.name+(a.dose?" · "+a.dose:"")),onclick:()=>trSave(doc,d=>{const x=d.versions[ver].find(z=>z.id===r.id)||d.versions[ver][i];Object.assign(x,{ex:a.ex,name:a.name,dose:a.dose})},r.name+" → "+a.name)}));
+      more.appendChild(box)}}
+  const q=(e&&e.q)||((r.name||"")+" tutorial");
+  more.appendChild(h("div",{class:"tr-rowacts"},
+    h("a",{class:"btn sm",href:ytUrl(q),target:"_blank",rel:"noopener",text:"YouTube ↗"}),
+    h("span",{class:"grow"}),
+    h("button",{class:"btn sm","aria-label":"Move up",disabled:i===0,text:"↑",onclick:()=>trSave(doc,d=>{const a=d.versions[ver];[a[i-1],a[i]]=[a[i],a[i-1]]})}),
+    h("button",{class:"btn sm","aria-label":"Move down",disabled:i===n-1,text:"↓",onclick:()=>trSave(doc,d=>{const a=d.versions[ver];[a[i+1],a[i]]=[a[i],a[i+1]]})}),
+    h("button",{class:"btn sm danger",text:"Remove",onclick:()=>{trOpen="";trSave(doc,d=>{d.versions[ver].splice(i,1)},"Removed "+(r.name||"exercise"))}})));
+  row.appendChild(more);return row}
+function trRowFrom(e,name){return {id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),slot:"",ex:e?e.id:null,name:e?e.n:name,dose:""}}
+function trFilter(list){const q=trQ.trim().toLowerCase();return list.filter(e=>(trG==="all"||e.g===trG)&&(!q||(e.n+" "+(e.s||"")+" "+(e.c||"")+" "+e.g).toLowerCase().includes(q)))}
+function trLibTools(onChange){
+  const q=h("input",{type:"text",placeholder:"Search: pistol, crow, hamstrings, Ashtanga…","aria-label":"Search exercises",value:trQ});q.oninput=()=>{trQ=q.value;onChange(true)};
+  const g=h("div",{class:"legend tr-groups"});
+  for(const k of ["all"].concat(TR_GROUPS))g.appendChild(h("button",{class:"fchip","data-k":k,"aria-pressed":String(trG===k),text:k==="all"?"All":k,onclick:()=>{trG=k;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));onChange()}}));
+  return {wrap:h("div",{class:"tr-libtools"},q,g),q}}
+function renderTrLib(el){
+  const count=h("p",{class:"rc-count"}),cards=h("div",{class:"tr-tiles"});
+  const tools=trLibTools(keep=>{draw();if(keep)tools.q.focus()});el.append(tools.wrap,count,cards);
+  function draw(){const list=trFilter(window.EXLIB||[]);count.textContent=list.length+" exercise"+(list.length===1?"":"s");cards.innerHTML="";
+    for(const e of list){const gate=trGate(e);
+      cards.appendChild(h("button",{class:"tr-tile",onclick:()=>trExSheet(e)},
+        e.img?h("img",{src:e.img.replace("ex/","ex/t/"),alt:"",loading:"lazy",decoding:"async"}):trThumb({name:e.n}),
+        h("b",{text:e.n}),h("span",{class:"tr-dose",text:e.s||""}),gate?h("span",{class:"pill tr-gate",text:gate[0]}):null))}}
+  draw()}
+function trExSheet(e){const {sh,close}=sheetShell(e.n);const gate=trGate(e);
+  if(e.img)sh.appendChild(h("img",{class:"tr-big",src:e.img,alt:e.n+": "+(e.s||""),decoding:"async"}));
+  sh.append(h("p",{class:"tr-cue"},e.s?h("b",{text:e.s+(e.c?". ":"")}):null,e.c||""),gate?h("p",{class:"tr-cue tr-gatep",text:gate[0]+": "+gate[1]+"."}):null,h("p",{class:"tr-meta",text:e.g}));
+  sh.appendChild(h("div",{class:"actions"},h("div",{class:"left"},h("a",{class:"btn",href:ytUrl(e.q||e.n+" tutorial"),target:"_blank",rel:"noopener",text:"YouTube ↗"})),
+    h("button",{class:"btn",text:"Close",onclick:close}),h("button",{class:"btn primary",text:"+ Session",onclick:()=>{close();trAddTo(e)}})))}
+function trAddTo(e){const {sh,close}=sheetShell("Add “"+e.n+"” to…");
+  if(notReady(sh.appendChild(h("div"))))return;
+  const box=h("div",{class:"pl-list"});
+  for(const w of trDocs()){const v=trVer(w);box.appendChild(h("div",{class:"pl-row"},h("span",{class:"pl-t"},h("b",{text:w.name}),(w.vers||[]).length>1?" · "+trVerLabel(w,v):""),
+    h("button",{class:"btn sm",text:"Add",onclick:async()=>{if(await trSave(w,d=>{d.versions=d.versions||{};(d.versions[v]=d.versions[v]||[]).push(trRowFrom(e))})){toast(e.n+" → "+w.name+((w.vers||[]).length>1?" · "+trVerLabel(w,v):""));close()}}})))}
+  sh.append(box,h("div",{class:"actions"},h("button",{class:"btn",text:"Close",onclick:close})))}
+function trPicker(doc,ver){
+  let cur=clone(doc);const {sh,close}=sheetShell("Add to "+doc.name+((doc.vers||[]).length>1?" · "+trVerLabel(doc,ver):""));sh.classList.add("tr-pick");
+  const add=async row=>{const d=clone(cur);d.versions=d.versions||{};(d.versions[ver]=d.versions[ver]||[]).push(row);if(await put("workouts",d)){cur=d;return true}return false};
+  const own=h("input",{type:"text",placeholder:"Own exercise, e.g. Box breathing","aria-label":"Own exercise"});
+  const ownAdd=async()=>{const t=own.value.trim();if(!t)return;if(await add(trRowFrom(null,t))){own.value="";own.placeholder="Added: "+t}};
+  own.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();ownAdd()}};
+  sh.appendChild(h("div",{class:"tr-own"},own,h("button",{class:"btn",text:"Add",onclick:ownAdd})));
+  const list=h("div",{class:"pl-list tr-plist"});
+  const tools=trLibTools(keep=>{draw();if(keep)tools.q.focus()});sh.append(tools.wrap,list);
+  function draw(){list.innerHTML="";const L=trFilter(window.EXLIB||[]);
+    for(const e of L){const b=h("button",{class:"btn sm",text:"Add"});
+      b.onclick=async()=>{if(await add(trRowFrom(e))){b.textContent="Added ✓";b.classList.add("primary")}};
+      list.appendChild(h("div",{class:"tr-prow"},trThumb({ex:e.id}),h("span",{class:"tr-tx"},h("b",{text:e.n}),h("span",{class:"tr-dose",text:e.s||e.g})),b))}
+    if(!L.length)list.appendChild(h("p",{class:"why",text:"Nothing found. Add it as an own exercise above."}))}
+  draw();sh.appendChild(h("div",{class:"actions"},h("button",{class:"btn primary",text:"Done",onclick:close})))}
+function trDetails(doc){
+  openSimple("Session details",[["name","Name",doc.name||""],["sub","Subtitle (length, when)",doc.sub||""],["warm","Warm-up",doc.warm||"","textarea"],["how","How (order, rounds, rests)",doc.how||"","textarea"]],
+    v=>trSave(doc,d=>{d.name=v.name;d.sub=v.sub||undefined;d.warm=v.warm||undefined;d.how=v.how||undefined}),
+    doc.plan?null:async()=>{const before=clone(doc);if(await del("workouts",doc.id)){pushUndo("Deleted "+doc.name,()=>put("workouts",before));trSel="w-strength-a";return true}return false})}
+async function trNewSession(){
+  openSimple("New session",[["name","Name",""],["sub","Subtitle (length, when)",""],["warm","Warm-up","","textarea"]],
+    async v=>{const id=newId();const ok=await put("workouts",{id,name:v.name,sub:v.sub||undefined,warm:v.warm||undefined,kind:"custom",order:50,vers:[["main","Main",[]]],versions:{main:[]}});if(ok){trSel=id;store("mc.trw",id)}return ok})}
+async function trCopy(doc,ver){const id=newId();const rows=clone((doc.versions||{})[ver]||[]);
+  const name=doc.name+((doc.vers||[]).length>1?" · "+trVerLabel(doc,ver):"")+" (own)";
+  if(await put("workouts",{id,name,sub:doc.sub,warm:doc.warm,how:doc.how,kind:"custom",order:50,vers:[["main","Main",[]]],versions:{main:rows}})){trSel=id;store("mc.trw",id);trOpen="";render()}}
+function trAddVersion(doc,ver){
+  openSimple("New version",[["name","Name (e.g. Short, Hotel room, Heavy)",""]],
+    v=>{const k="v"+Date.now().toString(36);trVerSel[doc.id]=k;return trSave(doc,d=>{d.vers=(d.vers||[]).concat([[k,v.name,[]]]);d.versions[k]=clone(d.versions[ver]||[])})})}
 
 /* ---------- lists ---------- */
 const LTYPES={buy:{label:"Shopping",plan:"Buy on…",hint:"Things to buy or get"},stock:{label:"Staples",plan:null,hint:"What I keep at home: tap to mark have / need"},todo:{label:"To-do",plan:"Plan",hint:"Tasks and chores without a time yet"},project:{label:"Steps",plan:"Plan",hint:"Steps toward a deadline, each with a by-date; linked to the calendar, done steps stay"},checklist:{label:"Checklist",plan:null,hint:"Reusable, e.g. packing; uncheck all to reuse"},ideas:{label:"Ideas",plan:"Plan",hint:"Wishes, outings, someday"}};
@@ -2712,7 +2980,7 @@ render();
   try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){db=null}
   if(!db){render();return}
   try{const u=await window.claude.use("user");if(u&&u.can){const c=await u.can("data.write");if(c===false)writable=false}}catch(e){}
-  const COLLS=["items","lists","goals","habits","weeks","recipes","settings","subs","subcache"];let pending=new Set(COLLS);
+  const COLLS=["items","lists","goals","habits","weeks","recipes","settings","subs","subcache","workouts"];let pending=new Set(COLLS);
   for(const coll of COLLS){
     db.collection(coll).onSnapshot(snap=>{data[coll]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(coll==="items")items=data.items;
       const wasLoaded=loaded;pending.delete(coll);if(!pending.size)loaded=true;
