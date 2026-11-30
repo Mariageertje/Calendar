@@ -145,6 +145,7 @@ input[type=password]{border:1px solid var(--line-strong);background:var(--bg);bo
   --c-social:#b0405f; --c-social-bg:#f7e0e6;
   --c-creative:#b5571f; --c-creative-bg:#f8e3d5;
   --c-chores:#6b6153; --c-chores-bg:#ebe7e0;
+  --c-meeting:#5f6d12; --c-meeting-bg:#ecefd2;
   --c-travel:#55636b; --c-travel-bg:#e4e8ea;
   --c-sleep:#3d4566; --c-sleep-bg:#e1e3ec;
   --display:"Young Serif", Georgia, "Times New Roman", serif;
@@ -156,14 +157,14 @@ input[type=password]{border:1px solid var(--line-strong);background:var(--bg);bo
   --accent:#7cc4b1; --accent-ink:#0f1513; --today:#1d2a25; --now:#ff7a62; --danger:#ff8a78; --own:#e2b45a; --imp-bg:#4d1f19; --note-bg:#3a3218; --note:#e6cf88; --shadow:0 10px 30px rgba(0,0,0,.5);
   --c-study:#aebcff; --c-study-bg:#262d4d; --c-class:#b9c6d8; --c-class-bg:#2a323d; --c-sport:#93d6a6; --c-sport-bg:#1f3a28;
   --c-ritual:#8fd6d0; --c-ritual-bg:#1c3836; --c-meal:#f0c878; --c-meal-bg:#3b3019; --c-rest:#cbb8f2; --c-rest-bg:#322a46;
-  --c-social:#f3a1b7; --c-social-bg:#45232d; --c-creative:#f6b48a; --c-creative-bg:#46291a; --c-chores:#d4c9b8; --c-chores-bg:#36322b;
+  --c-social:#f3a1b7; --c-social-bg:#45232d; --c-creative:#f6b48a; --c-creative-bg:#46291a; --c-chores:#d4c9b8; --c-chores-bg:#36322b; --c-meeting:#cdd88c; --c-meeting-bg:#30361a;
   --c-travel:#bfcad0; --c-travel-bg:#2c3236; --c-sleep:#b4bbe0; --c-sleep-bg:#272a3c; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121715; --paper:#181e1b; --ink:#e6ece8; --muted:#9aa7a1; --line:#29312d; --line-strong:#38423d;
   --accent:#7cc4b1; --accent-ink:#0f1513; --today:#1d2a25; --now:#ff7a62; --danger:#ff8a78; --own:#e2b45a; --imp-bg:#4d1f19; --note-bg:#3a3218; --note:#e6cf88; --shadow:0 10px 30px rgba(0,0,0,.5);
   --c-study:#aebcff; --c-study-bg:#262d4d; --c-class:#b9c6d8; --c-class-bg:#2a323d; --c-sport:#93d6a6; --c-sport-bg:#1f3a28;
   --c-ritual:#8fd6d0; --c-ritual-bg:#1c3836; --c-meal:#f0c878; --c-meal-bg:#3b3019; --c-rest:#cbb8f2; --c-rest-bg:#322a46;
-  --c-social:#f3a1b7; --c-social-bg:#45232d; --c-creative:#f6b48a; --c-creative-bg:#46291a; --c-chores:#d4c9b8; --c-chores-bg:#36322b;
+  --c-social:#f3a1b7; --c-social-bg:#45232d; --c-creative:#f6b48a; --c-creative-bg:#46291a; --c-chores:#d4c9b8; --c-chores-bg:#36322b; --c-meeting:#cdd88c; --c-meeting-bg:#30361a;
   --c-travel:#bfcad0; --c-travel-bg:#2c3236; --c-sleep:#b4bbe0; --c-sleep-bg:#272a3c; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.4}
@@ -698,7 +699,7 @@ body.pasting .col,body.pasting .mc,body.pasting .ad{cursor:copy}body.pasting .to
 
 <script>
 (function(){
-const CATS={study:"Study",class:"Class",sport:"Sport & movement",ritual:"Ritual",meal:"Meals",rest:"Rest",social:"Social",creative:"Creative & hobbies",chores:"Chores & admin",travel:"Travel",sleep:"Sleep"};
+const CATS={study:"Study",class:"Class",meeting:"Meetings",sport:"Sport & movement",ritual:"Ritual",meal:"Meals",rest:"Rest",social:"Social",creative:"Creative & hobbies",chores:"Chores & admin",travel:"Travel",sleep:"Sleep"};
 const THREADS=["Body","Mind","Creativity","Connection","Nature","Language","Home & life"];
 const HORIZONS=[["season","Until February","Foundation for this semester"],["month","This month","Focus now"],["year","This year","Skills and projects for 2027"],["future","Next few years","Study, work and direction"],["dream","Dreams","One thread to pull"]];
 const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -1921,7 +1922,7 @@ function taskNeed(it){const r=listItemOf(it);if(r&&r.li.mins)return r.li.mins;if
   if(m){const n=parseFloat(m[1].replace(",","."));const v=/^m/i.test(m[2])?n:n*60+(m[3]?+m[3]:0);if(v>=10&&v<=600)return Math.round(v)}return 60}
 function guessCat(t){t=(t||"").toLowerCase().trim();const w=t.split(/[\s:·,]+/)[0]||"";
   const same=items.find(x=>x.kind==="event"&&x.cat&&x.title&&x.title.toLowerCase().trim()===t);if(same)return same.cat;
-  const R=[["travel",/^(fiets|bike|trein|train|tram|bus|metro|walk to|wandel naar|drive|rij |travel|reis|onderweg)/],["meal",/\b(eet|eten|lunch|dinner|diner|avondeten|ontbijt|breakfast|brunch|snack|kook|koken|cook)/],
+  const R=[["travel",/^(fiets|bike|trein|train|tram|bus|metro|walk to|wandel naar|drive|rij |travel|reis|onderweg)/],["meal",/\b(eet|eten|lunch|dinner|diner|avondeten|ontbijt|breakfast|brunch|snack|kook|koken|cook)/],["meeting",/(meeting|vergader|overleg|gesprek|bespreking|interview|intake)|\b(zoom|teams|meet)\b/],
     ["sport",/\b(gym|run|lopen|loop|yoga|sport|danc|dans|zwem|swim|boulder|klim|stretch|core|hiit|fitness)/],["social",/\b(concert|festival|film|movie|expo|museum|voorstelling|friend|vriend|party|feest|koffie|coffee|drinks|afspraak met|visit|bezoek|birthday|verjaardag|date)/],
     ["creative",/\b(teken|draw|art|paint|schilder|hout|wood|choir|koor|theat|craft|knutsel|music|muziek|sing|zing|kaart|atelier)/],
     ["chores",/\b(mail|bel |bellen|call|admin|wassen|laundry|boodschap|shop|buy:|koop|kuis|clean|opruim|tidy|pack|inpak|bank|verzeker|insurance|formulier|form)/],
