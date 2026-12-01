@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <script src="config.js"></script>
 <script src="ex.js"></script>
-<script>window.CAL_BUILD="20261201002833";
+<script>window.CAL_BUILD="20261201101540";
 /* Calendar app: local-first store on this device + sync with a private GitHub repository.
    Same interface the page expects from claude.use("db"): collection(c).onSnapshot(cb) / doc(id).set(d) / doc(id).delete().
    Data lives in data/<collection>.json in the repository: one object, id -> document; every document carries _t (last change,
@@ -1621,7 +1621,7 @@ function openRecipePicker(o,d){
 const trMeta=()=>(data.workouts||[]).find(w=>w.kind==="meta")||{};
 const trBlocks=()=>trMeta().blocks||[];
 function trGate(e){const m=trMeta(),k=e&&m.exgates&&m.exgates[e.id];return k&&m.gates?m.gates[k]:null}
-const TR_GROUPS=["Climbing","Running","Strength","Push, handstand","Calisthenics","Yoga","Arm balances","Backbends, inversions","Hips, twists","Acrobatics","Dance","Pilates","Acroyoga"];
+const TR_GROUPS=["Climbing","Running","Strength","Kettlebell, dumbbells","Push, handstand","Calisthenics","Parallettes","Yoga","Arm balances","Backbends, inversions","Hips, twists","Acrobatics","Dance","Pilates","Acroyoga"];
 const EX=new Map((window.EXLIB||[]).map(e=>[e.id,e]));
 let trSub=store("mc.trs")||"plan", trSel=store("mc.trw")||"w-strength-a", trOpen="", trQ="", trG="all";
 const trVerSel={};
