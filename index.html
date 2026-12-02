@@ -883,18 +883,29 @@ function fitSlot(c,need,isBuy){
 function nextFit(fromDate,need,isBuy,days){for(let i=0;i<(days||21);i++){const d=addDays(fromDate,i);const c=capacity(d);const f=fitSlot(c,need,isBuy);if(f)return {d,f}}return null}
 function catForList(L){return L.type==="ideas"?"social":"chores"}
 function parseMins(txt){const m=txt.match(/\s+(\d+(?:[.,]\d+)?)\s*(h|u|uur|m|min|mins)\.?$/i);if(!m)return {text:txt,mins:undefined};const n=parseFloat(m[1].replace(",","."));const mm=/^(h|u|uur)$/i.test(m[2])?Math.round(n*60):Math.round(n);return {text:txt.slice(0,m.index).trim(),mins:mm>0&&mm<=720?mm:undefined}}
+const linkedOpen=(L,it)=>items.filter(x=>x.fromList===L.id&&x.fromItem===it.id&&!x.done&&!x.repeat&&!x.deadline);
+function weekPick(from,fn){const m0=mondayOf(todayStr());const out=[];
+  for(let i=0;i<4;i++){const m=addDays(m0,7*i);if(m<from)continue;out.push(h("button",{type:"button",class:"btn",text:i===0?"This week":i===1?"Next week":"Week "+fmtShort(m),onclick:()=>fn(m)}))}
+  const other=h("input",{type:"date",min:todayStr(),"aria-label":"Other week",title:"Pick any day in that week",style:"width:150px"});other.onchange=()=>{if(other.value)fn(mondayOf(other.value))};
+  out.push(h("label",{class:"inline",style:"align-self:center"},"Other week",other));return out}
 async function planFromList(L,it,d,slot,need){
   const doc=JSON.parse(JSON.stringify(data.lists.find(x=>x.id===L.id)||L));const item=(doc.items||[]).find(x=>x.id===it.id);
   const title=(L.type==="buy"?"Buy: ":"")+it.text, notes="From list: "+L.name+(it.note?" · "+it.note:"");
   let ok;
+  const prev=linkedOpen(L,it),pt=prev.find(x=>x.kind==="task");
   if(slot)ok=await put("items",{kind:"event",date:d,start:hm(slot.s),end:hm(Math.min(slot.s+need,1439)),title,cat:catForList(L),notes:notes+(slot.kind==="flex"?" · during "+slot.label:""),fromList:L.id,fromItem:it.id});
+  else if(pt){const n=Object.assign({},pt,{date:d});delete n.week;delete n.order;ok=await save(n)}
   else ok=await put("items",{kind:"task",date:d,title,notes,fromList:L.id,fromItem:it.id});
+  if(ok)for(const x of prev)if(!(x===pt&&!slot))await del("items",x.id);
   if(ok&&item){item.date=d;await put("lists",doc)}
   if(ok)toast("Planned: "+DOW[isoDow(d)-1]+" "+fmtShort(d)+(slot?" "+hm(slot.s):""));
   return ok}
 function onWeekList(li){return !!li.week&&items.some(t=>t.kind==="task"&&t.fromItem===li.id&&!t.done)}
 async function planToWeek(L,it,m){const doc=JSON.parse(JSON.stringify(data.lists.find(x=>x.id===L.id)||L));const item=(doc.items||[]).find(x=>x.id===it.id);
-  const ok=await put("items",{kind:"task",title:(L.type==="buy"?"Buy: ":"")+it.text,notes:"From list: "+L.name+(it.note?" · "+it.note:""),week:m,order:Date.now(),fromList:L.id,fromItem:it.id});
+  const prev=linkedOpen(L,it),pt=prev.find(x=>x.kind==="task");let ok;
+  if(pt){const n=Object.assign({},pt,{week:m,order:Date.now()});delete n.date;delete n.time;ok=await save(n)}
+  else ok=await put("items",{kind:"task",title:(L.type==="buy"?"Buy: ":"")+it.text,notes:"From list: "+L.name+(it.note?" · "+it.note:""),week:m,order:Date.now(),fromList:L.id,fromItem:it.id});
+  if(ok)for(const x of prev)if(x!==pt)await del("items",x.id);
   if(ok&&item){item.week=m;delete item.date;await put("lists",doc)}return ok}
 function plannable(){const out=[];for(const L of data.lists.slice().sort((a,b)=>(a.order||0)-(b.order||0))){if(!["todo","buy","ideas"].includes(L.type||"todo"))continue;const its=(L.items||[]).filter(i=>!i.done&&!i.date&&!onWeekList(i)).sort((x,y)=>(x.by||"9999").localeCompare(y.by||"9999"));if(its.length)out.push({L,its})}return out}
 function sheetShell(title){const ov=h("div",{class:"overlay"}),sh=h("div",{class:"sheet",role:"dialog","aria-label":title},h("h2",{text:title}));
@@ -924,9 +935,7 @@ function openPlanDay(d){
 function openPlanItem(L,it){
   const {sh,close}=sheetShell("When does this fit?");const isBuy=L.type==="buy";
   sh.appendChild(h("p",{style:"margin:0;font-weight:600",text:(isBuy?"Buy: ":"")+it.text}));
-  {const m0=mondayOf(todayStr());sh.appendChild(h("div",{class:"wtday"},h("span",{class:"why",style:"align-self:center",text:"Week list:"}),
-    h("button",{type:"button",class:"btn",text:"This week",onclick:async()=>{if(await planToWeek(L,it,m0))close()}}),
-    h("button",{type:"button",class:"btn",text:"Next week",onclick:async()=>{if(await planToWeek(L,it,addDays(m0,7)))close()}})))}
+  sh.appendChild(h("div",{class:"wtday"},h("span",{class:"why",style:"align-self:center",text:"Week list:"}),weekPick("",async m=>{if(await planToWeek(L,it,m))close()})));
   const dur=h("input",{type:"text",inputmode:"numeric",value:String(it.mins||DEFAULT_MINS),style:"width:80px"});
   sh.appendChild(h("label",{class:"inline"},"Time needed",dur,"minutes"));
   if(isBuy)sh.appendChild(h("p",{class:"why",text:"Shopping: 9:00–19:00 only."}));
@@ -1321,7 +1330,8 @@ function renderDaystrip(){const m=mondayOf(cursor),strip=$("daystrip");if(!strip
 function renderStrip(){
   const el=$("strip");el.innerHTML="";const t=todayStr();
   const dl=items.filter(i=>i.kind==="task"&&i.deadline&&!i.done&&i.date>=t).map(x=>({date:x.date,time:x.time,title:x.title,go:()=>{cursor=x.date;render()}}));
-  for(const L of data.lists)for(const it of (L.items||[]))if(it.by&&!it.done&&it.by>=t)dl.push({date:it.by,title:((L.type==="buy")?"Buy: ":"")+it.text,go:()=>{view="lists";store("mc.view",view);render()}});
+  const dlLinked=new Set(items.filter(i=>i.kind==="task"&&i.deadline&&!i.done&&i.fromItem).map(i=>i.fromItem)); // a list deadline that already has its deadline task shows once
+  for(const L of data.lists)for(const it of (L.items||[]))if(it.by&&!it.done&&it.by>=t&&!dlLinked.has(it.id))dl.push({date:it.by,title:((L.type==="buy")?"Buy: ":"")+it.text,go:()=>{view="lists";store("mc.view",view);render()}});
   dl.sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));dl.splice(7);
   if(!dl.length){el.hidden=true;return}el.hidden=false;
   el.appendChild(h("span",{class:"strip-label",text:"Coming up"}));
@@ -1409,8 +1419,8 @@ async function taskToDay(it,d){if(dlLocked(it))return false;const before=snapIt(
 async function taskToWeek(it,m){if(dlLocked(it))return false;const before=snapIt(it);const n=Object.assign({},it,{week:m,order:Date.now()});delete n.date;delete n.time;const ok=await save(n);if(ok)pushUndo("“"+it.title+"” → week list",()=>save(before));return ok}
 function pickDayFor(it,m){const {sh,close}=sheetShell("Plan “"+it.title+"” on…");const t=todayStr();const row=h("div",{class:"wtday"});
   for(let i=0;i<7;i++){const d=addDays(m,i);row.appendChild(h("button",{class:"btn"+(d===t?" primary":""),disabled:d<t?"":null,text:DOW[i]+" "+Number(d.slice(8)),onclick:async()=>{close();await taskToDay(it,d)}}))}
-  const nx=addDays(m,7);row.appendChild(h("button",{class:"btn",text:"Next week →",onclick:async()=>{close();const n=Object.assign({},it,{week:nx});await save(n);toast("Moved to the week of "+fmtShort(nx))}}));
-  row.appendChild(toListBtn(it,close));sh.appendChild(row)}
+  row.appendChild(toListBtn(it,close));sh.appendChild(row);
+  sh.appendChild(h("div",{class:"wtday"},h("span",{class:"why",style:"align-self:center",text:"Other week:"}),weekPick(addDays(m,7),async w=>{close();const n=Object.assign({},it,{week:w,order:Date.now()});delete n.date;delete n.time;await save(n);toast("Week of "+fmtShort(w))})))}
 function renderWeekTasks(m){
   const col=h("div",{class:"wtcol"},h("span",{class:"wk-label",text:"Tasks this week · drag or Plan to a day"}));
   const list=h("div",{class:"wtlist","aria-label":"Tasks this week"});
@@ -1929,7 +1939,7 @@ function stepRow(L,doc,x){
   const txt=h("span",{class:"tx"},h("span",{text:it.text,style:"cursor:pointer",onclick:()=>editItem(doc,it)}),it.note?h("span",{class:"pn",text:it.note}):null,meta.length?h("span",{class:"pm",text:meta.join(" · ")}):null);
   const late=!x.done&&it.by&&it.by<t,soon=!x.done&&it.by&&!late&&dayNum(it.by)-dayNum(t)<=2;
   const ops=h("span",{class:"ops"});
-  if(!x.done&&!x.links.length&&!it.fixed)ops.appendChild(h("button",{class:"iconbtn",title:"Find a day with room for it",text:"Plan",onclick:()=>openPlanItem(doc,it)}));
+  if(!x.done&&!it.fixed&&!it.dl)ops.appendChild(h("button",{class:"iconbtn",title:"Plan or re-plan: a day or a week",text:"Plan",onclick:()=>openPlanItem(doc,it)}));
   ops.appendChild(h("button",{class:"iconbtn","aria-label":"Remove "+it.text,text:"×",onclick:()=>{const before=snapIt(L);const d2=snapIt(L);d2.items=(d2.items||[]).filter(y=>y.id!==it.id);put("lists",d2).then(ok=>{if(ok)pushUndo("Removed “"+it.text+"”",()=>put("lists",before))})}}));
   return h("div",{class:"li ps"+(x.done?" done":"")+(it.dl?" dl":it.by?" own":"")},cb,txt,it.by?h("span",{class:"when"+(late||soon?" hot":""),title:it.dl?"Deadline":"Done by",text:(it.dl?"⚑ ":"")+dayLbl(it.by)}):null,ops)}
 function projectCard(L){
