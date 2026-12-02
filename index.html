@@ -119,7 +119,7 @@ function mount(){const u=document.getElementById("undoBtn");if(!u||document.getE
   const b=el("button",{class:"btn syncbtn",id:"syncBtn",type:"button",onclick:openSync});u.parentNode.insertBefore(b,u);status();
   if(!conf().token&&!Object.keys(mem.items||{}).length)setTimeout(openSync,400);else queueSync(200)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else setTimeout(mount,0);
-window.__store={sync,conf,setConf,mem,dirty};
+window.__store={sync,conf,setConf,mem,dirty,lastOk:()=>lastOk};
 if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 })();
 </script>
@@ -1175,7 +1175,7 @@ function renderCal(){
   const wasDocked=calDocked(),modeChanged=shownMode!==mode;
   const m=mondayOf(cursor);let ds=days();
   vWeek.setAttribute("aria-pressed",mode==="week");vDay.setAttribute("aria-pressed",mode==="day");vMonth.setAttribute("aria-pressed",mode==="month");
-  renderOverdue();renderUni();renderClip();
+  renderOverdue();renderUni();renderClip();sweepLeftovers();
   if(mode==="month"){const r=document.getElementById("tlrail");if(r)r.hidden=true;renderStrip();renderLegend();renderMonth();return}
   renderStrip();renderWeekbar();renderLegend();
   renderDaystrip();
@@ -2294,6 +2294,23 @@ function inlineEdit(span,it,row){if(row.querySelector("input.ie"))return;
     needsRender=false;if(!document.querySelector(".overlay"))render()};
   inp.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();inp.blur()}else if(e.key==="Escape"){cancel=true;inp.blur()}};inp.onblur=finish}
 
+/* ---------- unfinished tasks: back to their list (study tasks to their project list, the rest to Tasks and chores), never to the week list ---------- */
+let sweptAt=0;setInterval(()=>{if(!document.hidden)sweepLeftovers()},60000);
+function generalList(){return data.lists.find(x=>x.id==="l10")||data.lists.find(x=>(x.type||"todo")==="todo"&&/^(tasks|taken)/i.test(x.name||""))}
+async function sweepLeftovers(){
+  // only right after a successful sync, so a device with old data never moves something that was already done elsewhere
+  const ok=window.__store&&window.__store.lastOk?window.__store.lastOk():0;if(!loaded||!ok||Date.now()-ok>120000||Date.now()-sweptAt<60000)return;sweptAt=Date.now();
+  const t=todayStr(),m=mondayOf(t);
+  const left=items.filter(x=>x.kind==="task"&&!x.done&&!x.deadline&&!x.repeat&&(x.date?x.date<t:(x.week&&x.week<m)));
+  if(!left.length)return;
+  const by={};for(const it of left){const r=it.fromList?listItemOf(it):null;const G=generalList();const lid=r?r.L.id:(G?G.id:"l10");(by[lid]=by[lid]||[]).push({it,r})}
+  for(const [lid,arr] of Object.entries(by)){
+    const base=data.lists.find(x=>x.id===lid);const doc=base?JSON.parse(JSON.stringify(base)):{id:"l10",name:"Tasks and chores",type:"todo",order:0.05,items:[]};doc.items=doc.items||[];
+    for(const {it,r} of arr){
+      if(r){const li=doc.items.find(x=>x.id===it.fromItem);if(li){delete li.date;delete li.week}}
+      else if(!doc.items.some(x=>x.id==="t-"+it.id)){const ni={id:"t-"+it.id,text:it.title};if(it.mins)ni.mins=it.mins;if(it.notes)ni.note=it.notes;doc.items.push(ni)}}
+    if(await put("lists",doc))for(const {it} of arr)await del("items",it.id)}}
+
 /* ---------- plan today: what is left over + what I could pick (like My Day) ---------- */
 function suggestions(){const t=todayStr(),m=mondayOf(t);const out=[];
   for(const it of weekTasks(m).filter(x=>!x.done))out.push({type:"week",it,title:it.title,meta:it.week<m?"Since the week of "+fmtShort(it.week):"This week"});
@@ -2311,7 +2328,7 @@ function overdueMenu(it,x,y){const t=todayStr();const acts=[["Done",()=>doneItem
   acts.push(["Edit",()=>openEditor(it)],["Delete",()=>delItem(it),"danger"]);popMenu(x,y,acts)}
 let odOpen=store("mc.odopen")!=="0";
 function renderOverdue(){
-  const el=$("overdue");el.innerHTML="";if(!loaded)return;const list=overdueItems(),sug=suggestions();if(!list.length&&!sug.length)return;
+  const el=$("overdue");el.innerHTML="";if(!loaded)return;const list=overdueItems(),sug=[];if(!list.length)return;
   const det=h("details",{class:"od"});det.open=odOpen;det.ontoggle=()=>{odOpen=det.open;store("mc.odopen",odOpen?"1":"0")};
   det.appendChild(h("summary",{},"Plan today",h("span",{class:"od-n",text:list.length?list.length+" not finished":sug.length+" to pick from"})));
   if(list.length){det.appendChild(h("div",{class:"od-h",text:"Not finished"}));
