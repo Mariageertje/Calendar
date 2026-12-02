@@ -1046,6 +1046,13 @@ async function moveTo(it,d,slot){if(dlLocked(it))return false;
   const ok=await save(o);if(ok){await syncListDate(it,d);toast("Moved to "+DOW[isoDow(d)-1]+" "+fmtShort(d)+(o.start&&it.kind==="event"?" "+o.start:""))}return ok}
 async function moveNext(it){const t=todayStr();const from=it.date&&it.date>=t?addDays(it.date,1):(capacity(t).total>=needOf(it)?t:addDays(t,1));const r=nextRoom(it,from);if(!r){toast("No room in the next 4 weeks: pick a date or drop something.");return false}return moveTo(it,r.d,r.f)}
 async function markDone(it){let ok=true;if(it.kind==="task")ok=await save(Object.assign({},it,{done:true,doneAt:todayStr()}));else ok=true;if(ok){await syncListDate(it,null,true)}return ok}
+function toListBtn(it,close){const own=it.fromList?listItemOf(it):null;const tl=h("button",{type:"button",class:"btn",text:own?"Back to list":"To a list…"});
+  tl.onclick=async()=>{if(own){if(await backToList(it))close();return}const r=tl.getBoundingClientRect();
+    const Ls=data.lists.filter(x=>["todo","ideas"].includes(x.type||"todo")).sort((a,b)=>(a.id==="l10"?-1:0)-(b.id==="l10"?-1:0)||(a.order||0)-(b.order||0)).slice(0,12);
+    popMenu(r.left,r.bottom,Ls.map(L=>[L.name,async()=>{if(await taskToList(it,L))close()}]))};
+  return tl}
+async function taskToList(it,L){const doc=JSON.parse(JSON.stringify(L));doc.items=doc.items||[];const ni={id:newId(),text:it.title};if(it.mins)ni.mins=it.mins;if(it.notes)ni.note=it.notes;doc.items.push(ni);
+  if(!await put("lists",doc))return false;if(await del("items",it.id)){toast("On the list '"+L.name+"'");return true}return false}
 async function backToList(it){const r=listItemOf(it);if(!r)return false;if(await del("items",it.id)){const doc=JSON.parse(JSON.stringify(r.L));const li=doc.items.find(x=>x.id===it.fromItem);if(li){delete li.date;delete li.week}await put("lists",doc);toast("Back on the list '"+r.L.name+"'");return true}return false}
 function moveButtons(it,after){
   const wrap=h("span",{class:"odb"});const go=async f=>{if(await f()&&after)after()};
@@ -1403,7 +1410,7 @@ async function taskToWeek(it,m){if(dlLocked(it))return false;const before=snapIt
 function pickDayFor(it,m){const {sh,close}=sheetShell("Plan “"+it.title+"” on…");const t=todayStr();const row=h("div",{class:"wtday"});
   for(let i=0;i<7;i++){const d=addDays(m,i);row.appendChild(h("button",{class:"btn"+(d===t?" primary":""),disabled:d<t?"":null,text:DOW[i]+" "+Number(d.slice(8)),onclick:async()=>{close();await taskToDay(it,d)}}))}
   const nx=addDays(m,7);row.appendChild(h("button",{class:"btn",text:"Next week →",onclick:async()=>{close();const n=Object.assign({},it,{week:nx});await save(n);toast("Moved to the week of "+fmtShort(nx))}}));
-  sh.appendChild(row)}
+  row.appendChild(toListBtn(it,close));sh.appendChild(row)}
 function renderWeekTasks(m){
   const col=h("div",{class:"wtcol"},h("span",{class:"wk-label",text:"Tasks this week · drag or Plan to a day"}));
   const list=h("div",{class:"wtlist","aria-label":"Tasks this week"});
@@ -2959,6 +2966,7 @@ function openEditor(it,occDate){if(it&&it._src)it=it._src;
     const mv=h("button",{type:"button",class:"btn",text:"Move: next day with room"});mv.onclick=async()=>{if(await moveNext(it))close()};
     const tm=h("button",{type:"button",class:"btn",text:"Tomorrow"});tm.onclick=async()=>{if(await moveTo(it,addDays(todayStr()>(it.date||"")?todayStr():it.date,1)))close()};
     left.append(tm,mv);
+    if(kind==="task"&&!lockedDl(it))left.appendChild(toListBtn(it,close));
     if(kind==="task"&&it.date){const wk=h("button",{type:"button",class:"btn",text:"To week list"});wk.onclick=async()=>{if(await taskToWeek(it,mondayOf(it.date)))close()};left.appendChild(wk)}}
   if(occDate&&it.repeat){
     const skip=h("button",{type:"button",class:"btn",text:"Skip this day"});
