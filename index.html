@@ -475,6 +475,12 @@ label.inline{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font
 input[type=text],input[type=date],input[type=time],select,textarea{border:1px solid var(--line-strong);background:var(--bg);border-radius:8px;padding:7px 9px;color:var(--ink);font-size:14px;width:100%;min-width:0}
 textarea{min-height:60px;resize:vertical}
 .days{display:flex;gap:4px;flex-wrap:wrap}
+.minical{max-width:300px;user-select:none}.minical .mh{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.minical .mh button{border:0;background:none;font-size:18px;padding:2px 8px;cursor:pointer;color:var(--ink)}
+.minical .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.minical .dn{font-size:11px;color:var(--muted)}
+.minical .mg button{border:0;border-radius:50%;aspect-ratio:1;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.minical .mg button:hover{background:var(--line)}.minical .mg button.on{background:var(--accent);color:var(--accent-ink)}
+.minical .mg button.td{box-shadow:inset 0 0 0 1px var(--accent)}.durs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .days label{flex-direction:row;align-items:center;gap:3px;border:1px solid var(--line);border-radius:6px;padding:4px 7px;color:var(--ink)}
 .kinds{display:flex;gap:6px;flex-wrap:wrap}
 .note{font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:8px 10px}
@@ -2910,9 +2916,11 @@ function openEditor(it,occDate){if(it&&it._src)it=it._src;
    '<div class="locrow k-event k-away"><label>Location<input type="text" id="f-loc" list="f-locs" autocomplete="off" placeholder="Place or address"></label><a id="f-map" target="_blank" rel="noopener" hidden>Open in Maps</a></div>'+
    '<div class="k-event trvrow"><span class="wk-label">Travel time</span><div class="trvf"><label>Before<input type="number" id="f-tb" min="0" step="5" inputmode="numeric" placeholder="0"></label><label>After<input type="number" id="f-ta" min="0" step="5" inputmode="numeric" placeholder="0"></label><label>By<select id="f-tm"><option value="bike">Bike</option><option value="walk">Walk</option><option value="car">Car</option><option value="transit">Train / tram</option></select></label><button type="button" class="btn sm" id="f-tcalc">Calculate</button></div><p class="why" id="f-tinfo" style="margin:2px 0 0"></p></div><datalist id="f-locs">'+knownLocations().map(x=>'<option value="'+esc(x)+'"></option>').join("")+'</datalist>'+
    '<label class="k-event">Category<select id="f-cat">'+catOpts+'</select></label>'+
-   '<div class="k-event"><label>Repeat<select id="f-repeat"><option value="0">Doesn\'t repeat</option><option value="d">Every day</option><option value="wd">Every weekday (Mon–Fri)</option><option value="1">Every week, on the days below</option><option value="2">Every other week</option><option value="3">Every 3 weeks</option><option value="4">Every 4 weeks</option></select></label></div>'+
+   '<div class="k-event"><label>Repeat<select id="f-repeat"><option value="0">Doesn\'t repeat</option><option value="d">Every day</option><option value="wd">Every weekday (Mon–Fri)</option><option value="1">Every week, on the days below</option><option value="2">Every other week</option><option value="3">Every 3 weeks</option><option value="4">Every 4 weeks</option><option value="p">On dates I pick…</option></select></label></div>'+
    '<div class="k-event rep"><div class="days">'+dayBoxes+'</div></div>'+
    '<div class="row k-event rep"><label>Repeat from<input type="date" id="f-from"></label><label>Repeat until<input type="date" id="f-until"></label></div>'+
+   '<div class="k-event rep durs"><span class="why">For</span><button type="button" class="btn" data-w="1">1 week</button><button type="button" class="btn" data-w="2">2 weeks</button><button type="button" class="btn" data-w="4">4 weeks</button><button type="button" class="btn" data-w="13">3 months</button></div>'+
+   '<div class="k-event pick"><div class="minical" id="f-minical"></div><span class="why" id="f-pickn"></span></div>'+
    '<div class="k-event k-allday"><label class="inline"><input type="checkbox" id="f-imp"> Important (red)</label></div>'+
    '<div class="k-event k-away"><label class="inline"><input type="checkbox" id="f-optional"> Maybe (see-through, does not block time)</label></div>'+
    '<div class="k-event"><label class="inline"><input type="checkbox" id="f-marker"> Time mark only (no duration, e.g. lights out)</label></div>'+
@@ -2925,14 +2933,26 @@ function openEditor(it,occDate){if(it&&it._src)it=it._src;
   const f=id=>sh.querySelector("#f-"+id);
   f("title").value=it.title||"";f("date").value=occDate||it.date||cursor;f("endDate").value=it.endDate||"";
   f("start").value=it.start||"09:00";f("end").value=it.end||"10:00";f("wholeday").checked=kind==="away"?(!it.start&&!it.end):true;f("wholeday").onchange=()=>{f("times").hidden=f("wholeday").checked};f("time").value=it.time||"";f("deadline").checked=!!it.deadline;{let lv=tkLevel(Object.assign({kind:"task"},it));const mb=f("mark");const paint=()=>mb.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===lv)));mb.onclick=e=>{const b=e.target.closest("button");if(b){lv=b.dataset.l;mb.dataset.l=lv;paint()}};mb.dataset.l=lv;paint();f("deadline").onchange=()=>{if(f("deadline").checked){lv="imp";mb.dataset.l=lv;paint()}}}f("uni").checked=isUni(Object.assign({kind:"task"},it));
-  f("repeat").value=r?((r.every||1)===1&&r.days.length===7?"d":(r.every||1)===1&&r.days.join()==="1,2,3,4,5"?"wd":String(r.every||1)):"0";f("from").value=r?(r.from||""):"";f("until").value=r?(r.until||""):"";
+  f("repeat").value=r?(r.picked?"p":(r.every||1)===1&&r.days.length===7?"d":(r.every||1)===1&&r.days.join()==="1,2,3,4,5"?"wd":String(r.every||1)):"0";f("from").value=r?(r.from||""):"";f("until").value=r?(r.until||""):"";
   f("loc").value=it.location||"";const syncMap=()=>{const v=f("loc").value.trim();const a=sh.querySelector("#f-map");a.hidden=!v;if(v)a.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(v)};f("loc").addEventListener("input",syncMap);syncMap();f("imp").checked=isImp(it);f("optional").checked=!!it.optional;f("marker").checked=!!it.marker;f("flex").checked=!!it.flex;f("notes").value=it.notes||"";
+  const picked=new Set();if(r&&r.picked){for(let d=r.from;d<=r.until;d=addDays(d,1))if(r.days.includes(isoDow(d))&&!(r.except||[]).includes(d))picked.add(d)}
+  let pm=((r&&r.picked&&r.from)||f("date").value||todayStr()).slice(0,7);
+  function drawPick(){const el=sh.querySelector("#f-minical");el.innerHTML="";const first=pm+"-01",off=isoDow(first)-1;
+    const prev=h("button",{type:"button","aria-label":"Previous month",text:"‹",onclick:()=>{pm=addDays(first,-1).slice(0,7);drawPick()}});
+    const next=h("button",{type:"button","aria-label":"Next month",text:"›",onclick:()=>{pm=addDays(first,32).slice(0,7);drawPick()}});
+    el.appendChild(h("div",{class:"mh"},prev,h("span",{text:new Date(first+"T12:00").toLocaleDateString("en",{month:"long",year:"numeric"})}),next));
+    const g=h("div",{class:"mg"});DOW.forEach(d=>g.appendChild(h("span",{class:"dn",text:d[0]})));for(let i=0;i<off;i++)g.appendChild(h("span",{}));
+    for(let d=first;d.slice(0,7)===pm;d=addDays(d,1)){const dd=d;g.appendChild(h("button",{type:"button",class:(picked.has(dd)?"on":"")+(dd===todayStr()?" td":""),text:String(Number(dd.slice(8))),onclick:e=>{picked.has(dd)?picked.delete(dd):picked.add(dd);e.target.classList.toggle("on");cnt()}}))}
+    el.appendChild(g);cnt()}
+  const cnt=()=>{sh.querySelector("#f-pickn").textContent=picked.size?picked.size+" day"+(picked.size>1?"s":"")+" picked":"Tap the days"};
+  sh.querySelectorAll(".durs button").forEach(b=>b.onclick=()=>{const fr=f("from").value||f("date").value;if(fr)f("until").value=addDays(fr,7*Number(b.dataset.w)-1)});
   function sync(){
     sh.querySelectorAll(".kinds button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
     sh.querySelectorAll(".k-event,.k-task,.k-away,.k-allday").forEach(el=>{el.hidden=!el.classList.contains("k-"+k)});
     if(k==="away"&&f("wholeday").checked)f("times").hidden=true;
     const rep=f("repeat").value!=="0";
-    if(k==="event"){sh.querySelectorAll(".rep").forEach(el=>el.hidden=!rep);sh.querySelectorAll(".norep").forEach(el=>el.hidden=rep);if(rep)sh.querySelector("#f-endLbl").hidden=true}
+    const pk=f("repeat").value==="p";
+    if(k==="event"){sh.querySelectorAll(".rep").forEach(el=>el.hidden=!rep||pk);sh.querySelectorAll(".pick").forEach(el=>el.hidden=!pk);if(pk){if(!picked.size&&f("date").value)picked.add(f("date").value);drawPick()}sh.querySelectorAll(".norep").forEach(el=>el.hidden=rep);if(rep)sh.querySelector("#f-endLbl").hidden=true}
     sh.querySelector("#f-endTxt").textContent=k==="event"?"Ends on (later day)":"Until";
   }
   sh.querySelectorAll(".kinds button").forEach(b=>b.onclick=()=>{k=b.dataset.k;sync()});
@@ -2960,8 +2980,10 @@ function openEditor(it,occDate){if(it&&it._src)it=it._src;
     if(k==="event"||k==="away"){const lv=f("loc").value.trim();if(lv)o.location=lv}
     if(k==="event"){const tb=parseInt(f("tb").value,10),ta=parseInt(f("ta").value,10);if(tb>0)o.travelBefore=Math.min(tb,600);if(ta>0)o.travelAfter=Math.min(ta,600);if(tb>0||ta>0)o.travelMode=f("tm").value;
       o.start=f("start").value;o.end=f("end").value;o.cat=f("cat").value;o.optional=f("optional").checked||undefined;o.marker=f("marker").checked||undefined;o.flex=f("flex").checked||undefined;if(o.marker)o.end=hm(Math.min(mins(o.start)+1,1439));
-      const rv=f("repeat").value,ev=rv==="d"||rv==="wd"?1:Number(rv);
-      if(ev){const ds=DOW.map((_,i)=>i+1).filter(i=>sh.querySelector('[name=d'+i+']').checked);
+      const rv=f("repeat").value,ev=rv==="d"||rv==="wd"||rv==="p"?1:Number(rv);
+      if(rv==="p"){const ds=[...picked].sort();if(ds.length<=1){o.date=ds[0]||o.date;delete o.repeat}
+        else{const ex=[];for(let d=ds[0];d<=ds[ds.length-1];d=addDays(d,1))if(!picked.has(d))ex.push(d);o.repeat={days:[1,2,3,4,5,6,7],every:1,from:ds[0],until:ds[ds.length-1],except:ex,picked:true};o.date=undefined}}
+      else if(ev){const ds=DOW.map((_,i)=>i+1).filter(i=>sh.querySelector('[name=d'+i+']').checked);
         o.repeat={days:ds.length?ds:[isoDow(o.date)],every:ev,from:f("from").value||(r&&r.from)||o.date,until:f("until").value||undefined,except:(r&&r.except)||[]};
         if(!o.repeat.until)delete o.repeat.until;o.date=undefined}
       else{delete o.replaces;const ed=f("endDate").value;if(ed&&ed>o.date)o.endDate=ed;else if(!o.marker&&mins(o.end)<mins(o.start))o.endDate=addDays(o.date,1)}}
